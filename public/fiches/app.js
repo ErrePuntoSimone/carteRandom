@@ -54,23 +54,6 @@
     return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  // Pareggia i conti col minimo di passaggi: chi è in perdita paga chi è in vincita.
-  function settle(players) {
-    const debt = players.map((p) => ({ name: p.name, v: cents(netOf(p)) }));
-    const losers = debt.filter((d) => d.v < 0).map((d) => ({ ...d, v: -d.v })).sort((a, b) => b.v - a.v);
-    const winners = debt.filter((d) => d.v > 0).sort((a, b) => b.v - a.v);
-    const out = [];
-    let i = 0, j = 0;
-    while (i < losers.length && j < winners.length) {
-      const amt = Math.min(losers[i].v, winners[j].v);
-      if (amt > 0) out.push({ from: losers[i].name, to: winners[j].name, amt: amt / 100 });
-      losers[i].v -= amt; winners[j].v -= amt;
-      if (losers[i].v === 0) i++;
-      if (winners[j].v === 0) j++;
-    }
-    return out;
-  }
-
   // ---------- render ----------
   function renderSettings() {
     $('chip-list').innerHTML = state.chips.map((c) => `
@@ -183,9 +166,9 @@
       $('settle-body').innerHTML = '<p class="muted">Conta le fiches per vedere i pagamenti.</p>';
       return;
     }
-    const tx = settle(ps);
+    const tx = FichesSettle.settle(ps.map((p) => ({ name: p.name, v: cents(netOf(p)) })));
     $('settle-body').innerHTML = (tx.length
-      ? `<ul class="settle">${tx.map((t) => `<li><span><strong>${esc(t.from)}</strong> → <strong>${esc(t.to)}</strong></span><span class="amt">${eur(t.amt)}</span></li>`).join('')}</ul>`
+      ? `<ul class="settle">${tx.map((t) => `<li><span><strong>${esc(t.from)}</strong> → <strong>${esc(t.to)}</strong></span><span class="amt">${eur(t.amt / 100)}</span></li>`).join('')}</ul>`
       : '<p class="muted">Nessuno deve niente a nessuno.</p>')
       + (counted && diff !== 0 ? '<p class="muted small">I pagamenti non sono in pari finché i conti non tornano.</p>' : '');
   }

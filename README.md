@@ -227,7 +227,8 @@ Funziona su un solo dispositivo, senza server: i dati restano salvati nel browse
 - **Giocatori:** per ognuno si inseriscono le fiches per colore con i pulsanti − / + o scrivendo il numero,
   e quanti buy-in ha fatto (per i rebuy).
 - **Riepilogo:** punti sul tavolo, punti attesi e controllo che i conti tornino.
-- **Chi paga chi:** i pagamenti per andare in pari, con il minor numero di passaggi.
+- **Chi paga chi:** i pagamenti per andare in pari, con il minor numero di passaggi (garantito fino a 16 persone
+  con saldo diverso da zero).
 
 ## Avvio
 
