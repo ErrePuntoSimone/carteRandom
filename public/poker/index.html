@@ -17,7 +17,7 @@
       <header class="hero">
         <div class="logo">♠️</div>
         <h1>Poker</h1>
-        <p class="sub">Le carte sono quelle vere: qui si gestiscono turni, bui, puntate e fiches.</p>
+        <p class="sub">Texas Hold'em con gli amici: le carte le dà l'app, oppure usate un mazzo vero.</p>
       </header>
 
       <div class="panel who">
@@ -36,7 +36,11 @@
       <div id="home-main">
 
       <div class="panel">
-        <button id="btn-create" class="btn primary block">Crea un tavolo</button>
+        <h2>Crea un tavolo</h2>
+        <div class="modes">
+          <button class="btn primary mode" type="button" data-create="app"><strong>🃏 Carte nell'app</strong><span>Partita completa: l'app dà le carte e decide chi vince</span></button>
+          <button class="btn mode" type="button" data-create="vere"><strong>🤝 Carte vere</strong><span>Mazzo sul tavolo: l'app tiene turni, puntate e fiches</span></button>
+        </div>
       </div>
 
       <form id="form-join" class="panel" autocomplete="off">
@@ -132,7 +136,7 @@
   <!-- barra delle azioni (fissa in basso) -->
   <div id="action-bar" class="action-bar" hidden>
     <div class="action-inner">
-      <div id="action-who" class="action-who"></div>
+      <div class="action-head"><div class="my-cards" data-my-cards hidden></div><div id="action-who" class="action-who"></div></div>
       <div id="raise-box" class="raise-box" hidden>
         <div class="presets" id="presets"></div>
         <div class="raise-row">
@@ -150,6 +154,7 @@
 
   <div id="wait-bar" class="action-bar wait" hidden>
     <div class="action-inner">
+      <div class="my-cards" data-my-cards hidden></div>
       <span id="wait-text"></span>
       <button id="btn-act-for" class="btn small" hidden></button>
     </div>

@@ -1,18 +1,23 @@
 'use strict';
-// Motore di gioco del poker Texas Hold'em no-limit, senza carte:
+// Motore di gioco del poker Texas Hold'em no-limit:
 // gestisce bottone, bui, turni, puntate, all-in, piatti laterali e vincite.
-// Le carte vere restano sul tavolo: chi vince ogni piatto lo indica il gioco.
+// Due modalità: con le carte vere (t.cards = false) chi vince ogni piatto lo indicano i giocatori;
+// con le carte nell'app (t.cards = true) il motore le distribuisce e assegna i piatti da solo.
 // Funzioni pure sullo stato "table" (nessun I/O), così sono facili da testare.
 
+const C = require('./cards');
+
 const STREETS = ['Preflop', 'Flop', 'Turn', 'River'];
+const BOARD_SIZE = [0, 3, 4, 5]; // carte comuni scoperte in ogni fase
 const MAX_LOG = 60;
 
 class GameError extends Error {
   constructor(message) { super(message); this.status = 400; }
 }
 
-function createTable(settings = {}) {
+function createTable(settings = {}, cards = false) {
   return {
+    cards,
     settings: {
       startingStack: 1000,
       smallBlind: 10,
@@ -159,7 +164,8 @@ function updateSettings(t, s) {
 }
 
 // ---------- mano ----------
-function startHand(t) {
+// deck: solo per i test (le carte si prendono dall'inizio)
+function startHand(t, deck = C.shuffledDeck()) {
   ensureBetweenHands(t);
   // rimuove chi aveva chiesto di uscire
   t.seats = t.seats.filter((s) => !s.leaving);
@@ -197,6 +203,11 @@ function startHand(t) {
     street: 0, currentBet: 0, minRaise: bb, toAct: null,
     sbId: null, bbId: null, pots: null, runout: false, lastAction: null,
   };
+  if (t.cards) {
+    // hole e fullBoard sono segreti: publicView manda a ognuno solo quello che può vedere
+    h.hole = Object.fromEntries(order.map((id, i) => [id, deck.slice(i * 2, i * 2 + 2)]));
+    h.fullBoard = deck.slice(order.length * 2, order.length * 2 + 5);
+  }
   t.hand = h;
   t.phase = 'betting';
   t.lastResult = null;
@@ -371,7 +382,7 @@ function endRound(t) {
   if (h.street >= 3 || canBet(h).length <= 1) {
     if (h.street < 3) {
       h.runout = true;
-      log(t, `Nessun'altra puntata possibile: girate tutte le carte (${STREETS.slice(h.street + 1).join(', ')})`);
+      log(t, `Nessun'altra puntata possibile: ${t.cards ? 'si girano' : 'girate'} tutte le carte (${STREETS.slice(h.street + 1).join(', ')})`);
       h.street = 3;
     }
     return showdown(t);
@@ -425,6 +436,16 @@ function showdown(t) {
   h.toAct = null;
   h.pots = computePots(h);
   log(t, `Showdown · ${h.pots.length > 1 ? `${h.pots.length} piatti` : `piatto ${h.pots[0].amount}`}`);
+  if (t.cards) {
+    const hands = Object.fromEntries(live(h).map((id) => [id, C.evaluate([...h.hole[id], ...h.fullBoard])]));
+    for (const id of live(h)) log(t, `${nameOf(t, id)} mostra: ${hands[id].name}`);
+    h.shown = hands;
+    h.pots.forEach((pot, i) => {
+      const best = pot.eligible.map((id) => hands[id].score).reduce((a, b) => (C.compare(a, b) >= 0 ? a : b));
+      award(t, i, pot.eligible.filter((id) => C.compare(hands[id].score, best) === 0), true);
+    });
+    return finishHand(t);
+  }
   // i piatti con un solo avente diritto si assegnano da soli
   h.pots.forEach((pot, i) => { if (pot.eligible.length === 1) award(t, i, pot.eligible, true); });
   if (h.pots.every((p) => p.winners)) finishHand(t);
@@ -461,7 +482,7 @@ function award(t, potIndex, winnerIds, auto = false) {
   const names = fromDealer.map((id) => nameOf(t, id));
   log(t, winners.length > 1
     ? `${names.join(' e ')} si dividono ${label} da ${pot.amount}`
-    : `${names[0]} vince ${label} da ${pot.amount}${auto ? '' : ''}`);
+    : `${names[0]} vince ${label} da ${pot.amount}`);
   if (!auto && h.pots.every((p) => p.winners)) finishHand(t);
 }
 
@@ -477,10 +498,24 @@ function finishHand(t) {
   for (const s of t.seats) if (s.stack === 0 && h.players[s.id]) log(t, `${s.name} ha finito le fiches`);
 }
 
-// Stato visibile a tutti (nel poker senza carte non ci sono informazioni nascoste).
-function publicView(t) {
+// Carte visibili a chi guarda: le proprie, quelle comuni già girate e le mani mostrate allo showdown.
+function cardsView(h, viewerId) {
+  const board = h.fullBoard.slice(0, BOARD_SIZE[h.street]);
+  const mine = Object.prototype.hasOwnProperty.call(h.hole, viewerId) ? h.hole[viewerId] : null;
+  return {
+    board,
+    mine,
+    mineName: mine && C.evaluate([...mine, ...board]).name,
+    shown: h.shown ? Object.fromEntries(Object.entries(h.shown)
+      .map(([id, x]) => [id, { cards: h.hole[id], name: x.name, best: x.cards }])) : null,
+  };
+}
+
+// Stato visibile a `viewerId`.
+function publicView(t, viewerId) {
   const h = t.hand;
   return {
+    cards: t.cards,
     settings: t.settings,
     phase: t.phase,
     handNo: t.handNo,
@@ -491,6 +526,7 @@ function publicView(t) {
       street: h.street, streetName: STREETS[h.street], runout: h.runout,
       order: h.order, players: h.players, currentBet: h.currentBet, minRaise: h.minRaise,
       toAct: h.toAct, pot: potTotal(h), pots: h.pots, lastAction: h.lastAction,
+      ...(t.cards ? cardsView(h, viewerId) : {}),
     },
     available: available(t),
     lastResult: t.lastResult,

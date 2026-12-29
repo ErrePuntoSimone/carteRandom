@@ -91,3 +91,23 @@ test('ognuno può spostarsi prima o dopo, l\'host anche gli altri', async () => 
   await post(`/api/poker/rooms/${a.code}/start`, a);
   assert.strictEqual((await seat(b, { dir: 1 })).status, 400, 'non durante la mano');
 });
+
+test('carte nell\'app: ognuno riceve solo le sue e nessuno punta per gli altri', async () => {
+  const a = (await post('/api/poker/rooms', { name: 'A', cards: true })).data;
+  const b = (await post(`/api/poker/rooms/${a.code}/join`, { name: 'B' })).data;
+  const act = (p, x) => post(`/api/poker/rooms/${a.code}/act`, { ...p, ...x });
+  await post(`/api/poker/rooms/${a.code}/start`, a);
+  const sa = await nextState(a.code, a);
+  const sb = await nextState(a.code, b);
+  assert.strictEqual(sa.table.hand.mine.length, 2);
+  assert.strictEqual(sb.table.hand.mine.length, 2);
+  for (const c of sb.table.hand.mine) assert.ok(!JSON.stringify(sa).includes(`"${c}"`));
+
+  // A è dealer e parla per primo; poi tocca a B
+  assert.strictEqual((await act(b, { type: 'fold', as: a.playerId })).status, 403);
+  assert.strictEqual((await act(a, { type: 'call' })).status, 200);
+  assert.strictEqual((await act(a, { type: 'allin', as: b.playerId })).status, 403);
+  assert.strictEqual((await act(a, { type: 'check', as: b.playerId })).status, 200);
+  const flop = await nextState(a.code, a);
+  assert.strictEqual(flop.table.hand.board.length, 3);
+});

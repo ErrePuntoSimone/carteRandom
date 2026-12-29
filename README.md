@@ -7,7 +7,7 @@ Il nome si cambia dalla home o dal link "Cambia nome" dentro ai giochi.
 | Gioco | Percorso | Descrizione |
 |---|---|---|
 | 🃏 **Carte Random** | `/carte/` | Multiplayer: crea una stanza e dai una carta a caso a ogni giocatore |
-| ♠️ **Poker** | `/poker/` | Multiplayer: gestisce una partita intera con le carte vere (turni, dealer, bui, puntate, fiches) |
+| ♠️ **Poker** | `/poker/` | Multiplayer: Texas Hold'em completo con le carte nell'app, oppure con le carte vere (turni, dealer, bui, puntate, fiches) |
 | 🏆 **Briscola** | `/briscola/` | Multiplayer: briscola con il mazzo napoletano, in 2 o in 4 a coppie |
 | 💥 **Rissa** | `/arena/` | Multiplayer d'azione in tempo reale: arena vista dall'alto, tutti contro tutti, anche con bot |
 | 🥊 **Spintoni** | `/spintoni/` | Multiplayer d'azione: picchiaduro su piattaforme, butta fuori gli avversari a pugni |
@@ -29,7 +29,15 @@ Le carte vengono estratte senza ripetizioni, quindi servono almeno tante carte q
 
 ## Poker
 
-Texas Hold'em no-limit con le carte vere: l'app fa da "banco" e tiene i conti.
+Texas Hold'em no-limit. Chi crea il tavolo sceglie la modalità:
+
+- **Carte nell'app:** partita completa. L'app mescola, dà due carte a testa (visibili solo a chi le ha), gira flop, turn
+  e river, riconosce le mani e assegna i piatti da sola, compresi quelli laterali e i pareggi. Sotto le proprie carte
+  c'è scritto che mano si ha. Se sono tutti all-in le carte comuni si girano una fase alla volta. Allo showdown si vedono le carte di
+  chi è rimasto in gioco; se gli altri passano, chi vince non le mostra. Se qualcuno non risponde, solo l'host può fare
+  check o fold al suo posto (nessuno può puntare le fiches di un altro).
+- **Carte vere:** il mazzo è sul tavolo, l'app fa da "banco" e tiene i conti.
+
 Ognuno si siede al tavolo dal proprio telefono con il codice o il link.
 I giocatori sono disegnati intorno a un tavolo da poker (tu sei sempre in basso, gli altri in ordine di gioco),
 con il piatto, le carte comuni da girare, le puntate davanti a ognuno e il bottone del dealer.
@@ -38,13 +46,13 @@ con il piatto, le carte comuni da girare, le puntate davanti a ognuno e il botto
   "prima" o "dopo" nel giro (si scambia con il vicino), così l'ordine corrisponde a come siete seduti.
 - **Dealer e bui:** il bottone gira da solo a ogni mano, i bui vengono messi in automatico
   (in due giocatori il dealer mette il piccolo buio, come da regolamento).
-- **Turni:** l'app dice a chi tocca e cosa fare con le carte ("gira il flop", "gira il turn"…).
+- **Turni:** l'app dice a chi tocca e, con le carte vere, cosa farne ("gira il flop", "gira il turn"…).
 - **Azioni:** fold, check, chiama, punta/rilancia (con scorciatoie min, ½ piatto, piatto, all-in).
   Rispetta il rilancio minimo e gli all-in che non riaprono le puntate.
 - **Piatti laterali:** calcolati da soli quando qualcuno è all-in; le puntate non chiamate tornano indietro.
-- **Showdown:** l'host o il dealer toccano chi ha vinto ogni piatto (anche più di uno per dividerlo).
+- **Showdown (carte vere):** l'host o il dealer toccano chi ha vinto ogni piatto (anche più di uno per dividerlo).
 - **Gestione (host):** fiches iniziali e bui, ordine dei posti, scelta del dealer, correzione degli stack,
-  ricariche, giocatori che saltano le mani, rimozione. L'host o il dealer possono agire per chi ha il telefono scarico.
+  ricariche, giocatori che saltano le mani, rimozione. Con le carte vere l'host o il dealer possono agire per chi ha il telefono scarico.
 - **Uscite:** chi esce durante una mano lascia le carte (fold) e viene tolto a fine mano.
 
 ## Briscola
@@ -248,6 +256,7 @@ lib/http.js            utility HTTP condivise
 lib/rooms.js           stanze multiplayer riutilizzabili (codici, giocatori, tempo reale)
 games/carte/           logica lato server di Carte Random (stanze, mazzi)
 games/poker/engine.js  regole del poker (puro, testato a parte)
+games/poker/cards.js   mazzo e valutazione delle mani
 games/poker/server.js  API del poker sopra lib/rooms.js
 games/briscola/        regole (engine.js) e API (server.js) della Briscola
 games/arena/           simulazione (sim.js) e server in tempo reale (server.js) di Rissa
