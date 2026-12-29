@@ -266,4 +266,4 @@ setInterval(() => {
 }, 60 * 1000).unref();
 
 
-module.exports = { handleApi, rooms };
+module.exports = { handleApi, rooms, shuffle };

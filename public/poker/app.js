@@ -165,15 +165,30 @@
     renderActions(t);
   }
 
+  // Le proprie carte sono coperte a ogni nuova mano: un tocco le mostra, un altro le nasconde.
+  let peekHand = ''; // mano in cui sono scoperte
+  const handKey = () => `${S.code}-${S.table.hand.no}`;
+  const peeking = () => peekHand === handKey();
+  const BACK = '<span class="pcard back"></span>';
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-peek]') || !S || !S.table.hand) return;
+    peekHand = peeking() ? '' : handKey();
+    render(S);
+  });
+
   // le proprie carte in grande nella barra in basso
   function renderMyCards(t) {
     const h = t.cards && t.phase === 'betting' ? t.hand : null;
     const show = !!(h && h.mine);
     const folded = show && h.players[S.you].folded;
-    for (const el of document.querySelectorAll('[data-my-cards]')) {
+    for (const el of document.querySelectorAll('.my-cards')) {
       el.hidden = !show;
       el.classList.toggle('folded', !!folded);
-      el.innerHTML = show ? `${h.mine.map((c) => cardHtml(c)).join('')}<span class="my-name">${esc(h.mineName)}</span>` : '';
+      const open = show && peeking();
+      el.title = open ? 'Tocca per nascondere le carte' : 'Tocca per vedere le carte';
+      el.innerHTML = !show ? '' : open
+        ? `${h.mine.map((c) => cardHtml(c)).join('')}<span class="my-name">${esc(h.mineName)}</span>`
+        : `${BACK}${BACK}<span class="my-name">Tocca per vedere</span>`;
     }
   }
 
@@ -339,9 +354,11 @@
       // carte del giocatore: scoperte se sono le proprie o allo showdown, altrimenti coperte
       let cards = '';
       if (t.cards && hp && !hp.folded) {
-        const face = shown[s.id] ? shown[s.id].cards : s.id === S.you ? h.mine : null;
+        const own = s.id === S.you && !shown[s.id];
+        const face = shown[s.id] ? shown[s.id].cards : own && peeking() ? h.mine : null;
         const best = bestOf(s.id);
-        if (face) cards = `<div class="pcards faces">${face.map((c) => cardHtml(c, best.includes(c) ? 'best' : best.length ? 'dim' : '')).join('')}</div>`;
+        if (own) cards = `<button type="button" class="pcards faces" data-peek title="Tocca per ${face ? 'nascondere' : 'vedere'} le carte">${face ? face.map((c) => cardHtml(c)).join('') : BACK + BACK}</button>`;
+        else if (face) cards = `<div class="pcards faces">${face.map((c) => cardHtml(c, best.includes(c) ? 'best' : best.length ? 'dim' : '')).join('')}</div>`;
         else if (!over) cards = '<div class="pcards backs"><span></span><span></span></div>';
       }
 

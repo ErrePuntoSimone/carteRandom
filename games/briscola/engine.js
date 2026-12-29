@@ -275,5 +275,5 @@ function viewFor(g, viewerId) {
 module.exports = {
   GameError, SUITS, POINTS, STRENGTH,
   createGame, addPlayer, removePlayer, setMode, moveSeat, start, play, collect, viewFor,
-  fullDeck, makeCard, beats,
+  fullDeck, makeCard, beats, shuffle, defaultRng,
 };

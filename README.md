@@ -32,8 +32,8 @@ Le carte vengono estratte senza ripetizioni, quindi servono almeno tante carte q
 Texas Hold'em no-limit. Chi crea il tavolo sceglie la modalità:
 
 - **Carte nell'app:** partita completa. L'app mescola, dà due carte a testa (visibili solo a chi le ha), gira flop, turn
-  e river, riconosce le mani e assegna i piatti da sola, compresi quelli laterali e i pareggi. Sotto le proprie carte
-  c'è scritto che mano si ha. Se sono tutti all-in le carte comuni si girano una fase alla volta. Allo showdown si vedono le carte di
+  e river, riconosce le mani e assegna i piatti da sola, compresi quelli laterali e i pareggi. Le proprie
+  carte sono coperte a ogni nuova mano: un tocco le mostra (con scritto che mano si ha), un altro le nasconde. Se sono tutti all-in le carte comuni si girano una fase alla volta. Allo showdown si vedono le carte di
   chi è rimasto in gioco; se gli altri passano, chi vince non le mostra. Se qualcuno non risponde, solo l'host può fare
   check o fold al suo posto (nessuno può puntare le fiches di un altro).
 - **Carte vere:** il mazzo è sul tavolo, l'app fa da "banco" e tiene i conti.
