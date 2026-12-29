@@ -31,6 +31,11 @@ const manager = createRoomManager({
       requireHost(room, player);
       E.updateSettings(room.game, body);
     },
+    // mostra o no a ognuno la propria percentuale di vincita (host, tra una mano e l'altra)
+    odds(room, player, body, { requireHost }) {
+      requireHost(room, player);
+      E.setOdds(room.game, !!body.value);
+    },
     start(room, player) {
       requireManager(room, player);
       E.startHand(room.game);

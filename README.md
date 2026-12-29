@@ -36,6 +36,9 @@ Texas Hold'em no-limit. Chi crea il tavolo sceglie la modalità:
   carte sono coperte a ogni nuova mano: un tocco le mostra (con scritto che mano si ha), un altro le nasconde. Se sono tutti all-in le carte comuni si girano una fase alla volta. Allo showdown si vedono le carte di
   chi è rimasto in gioco; se gli altri passano, chi vince non le mostra. Se qualcuno non risponde, solo l'host può fare
   check o fold al suo posto (nessuno può puntare le fiches di un altro).
+  Prima di iniziare (o tra una mano e l'altra) l'host può attivare la **percentuale di vincita**: insieme alle proprie carte
+  scoperte ognuno vede quanto è probabile vincere contro chi è ancora in mano. La calcola il telefono simulando 5000 mani
+  (`public/poker/odds.js`) senza conoscere le carte altrui; un pareggio vale la sua quota di piatto.
 - **Carte vere:** il mazzo è sul tavolo, l'app fa da "banco" e tiene i conti.
 
 Ognuno si siede al tavolo dal proprio telefono con il codice o il link.

@@ -176,6 +176,19 @@
     render(S);
   });
 
+  // percentuale di vincita contro chi è ancora in mano; si ricalcola solo quando cambia qualcosa
+  let oddsCache = { key: '', html: '' };
+  function oddsHtml(h) {
+    if (!S.table.odds || h.players[S.you].folded) return '';
+    const rivals = h.order.filter((id) => id !== S.you && !h.players[id].folded).length;
+    const key = [handKey(), h.board.length, rivals].join('-');
+    if (oddsCache.key !== key) {
+      const p = Math.round(PokerOdds.winChance(h.mine, h.board, rivals) * 100);
+      oddsCache = { key, html: `<span class="my-odds">📊 ${p}% di vincere</span>` };
+    }
+    return oddsCache.html;
+  }
+
   // le proprie carte in grande nella barra in basso
   function renderMyCards(t) {
     const h = t.cards && t.phase === 'betting' ? t.hand : null;
@@ -187,7 +200,7 @@
       const open = show && peeking();
       el.title = open ? 'Tocca per nascondere le carte' : 'Tocca per vedere le carte';
       el.innerHTML = !show ? '' : open
-        ? `${h.mine.map((c) => cardHtml(c)).join('')}<span class="my-name">${esc(h.mineName)}</span>`
+        ? `${h.mine.map((c) => cardHtml(c)).join('')}<span class="my-name">${esc(h.mineName)}${oddsHtml(h)}</span>`
         : `${BACK}${BACK}<span class="my-name">Tocca per vedere</span>`;
     }
   }
@@ -229,6 +242,7 @@
     }
     $('status-street').textContent = street;
     $('status-msg').innerHTML = msg;
+    $('odds-note').hidden = !t.odds;
   }
 
   function renderSeats(t) {
@@ -456,6 +470,8 @@
     const show = !inHand() && isManager();
     $('manager-panel').hidden = !show;
     if (!show) return;
+    $('odds-row').hidden = !(t.cards && isHost());
+    $('toggle-odds').checked = t.odds;
     const ready = t.seats.filter((s) => s.stack > 0 && !s.sittingOut && !s.leaving);
     $('btn-start').textContent = t.handNo === 0 ? '▶ Inizia la partita' : '▶ Prossima mano';
     $('btn-start').disabled = ready.length < 2;
@@ -649,6 +665,9 @@
   });
 
   // ---------- gestione tavolo ----------
+  $('toggle-odds').addEventListener('change', async (e) => {
+    if (!await run('odds', { value: e.target.checked })) e.target.checked = S.table.odds;
+  });
   $('btn-start').addEventListener('click', () => run('start'));
   $('btn-manage').addEventListener('click', () => { managing = !managing; render(S); });
   $('seats').addEventListener('click', async (e) => {

@@ -288,3 +288,7 @@ button.pcards, button.my-cards { font: inherit; color: inherit; background: none
 
 @media (prefers-reduced-motion: reduce) { .pcard.new { animation: none; } }
 .pbet.in-seat { position: static; transform: none; margin-top: 3px; animation: none; }
+.my-odds { display: block; margin-top: 3px; color: var(--accent); white-space: nowrap; }
+.odds-row { margin: 0 0 14px; }
+.odds-row input { flex: none; }
+.odds-note { margin: 6px 0 0; }
