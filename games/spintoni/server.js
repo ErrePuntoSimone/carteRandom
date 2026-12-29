@@ -1,11 +1,11 @@
 'use strict';
 // Minigioco "Spintoni": picchiaduro su piattaforme in tempo reale, da 2 a 4 lottatori.
-// Sala d'attesa con le stanze comuni (lib/rooms.js), partita su WebSocket.
+// Sala d'attesa con le stanze comuni (lib/rooms.js), partita in tempo reale (lib/realtime.js).
 const S = require('../../public/spintoni/shared');
 const { Sim } = require('./sim');
 const { createRoomManager } = require('../../lib/rooms');
 const { httpError } = require('../../lib/http');
-const { acceptWebSocket } = require('../../lib/ws');
+const { createRealtime } = require('../../lib/realtime');
 
 const MAX_FIGHTERS = 4;
 const BOT_NAMES = ['Gomitata', 'Ceffone', 'Sberla', 'Pugnetto'];
@@ -14,17 +14,20 @@ const countdownSec = () => (process.env.SPINTONI_COUNTDOWN === undefined ? 5 : N
 const charOk = (c) => Object.prototype.hasOwnProperty.call(S.CHARS, c);
 const fighters = (g, room) => room.players.size + g.bots.length;
 
-function stopMatch(g) {
-  if (g.loop) clearInterval(g.loop);
-  g.loop = null;
-  g.sim = null;
-}
+const realtime = createRealtime({
+  Sim, tick: S.TICK, sendEvery: S.SEND_EVERY, rooms: () => manager.rooms,
+  onEnd(room, results) {
+    room.game.results = results;
+    room.game.phase = 'results';
+    manager.broadcast(room);
+  },
+});
 
 const manager = createRoomManager({
   maxPlayers: MAX_FIGHTERS,
   listInfo() { return { max: MAX_FIGHTERS, label: 'In attesa' }; },
   createGame(host) {
-    return { phase: 'lobby', picks: { [host.id]: 'gilda' }, colors: {}, bots: [], sim: null, loop: null, results: null, matchNo: 0, sockets: new Map(), stocks: 3 };
+    return { phase: 'lobby', picks: { [host.id]: 'gilda' }, colors: {}, bots: [], sim: null, loop: null, net: null, results: null, matchNo: 0, sockets: new Map(), stocks: 3 };
   },
   canJoin(room) {
     const g = room.game;
@@ -39,11 +42,8 @@ const manager = createRoomManager({
     const g = room.game;
     delete g.picks[player.id];
     delete g.colors[player.id];
-    const set = g.sockets.get(player.id);
-    if (set) for (const ws of set) ws.close();
-    g.sockets.delete(player.id);
-    if (g.sim) g.sim.remove(player.id);
-    if (room.players.size === 0) stopMatch(g);
+    realtime.leave(room, player.id);
+    if (room.players.size === 0) realtime.stop(g);
   },
   view(room) {
     const g = room.game;
@@ -52,7 +52,7 @@ const manager = createRoomManager({
         phase: g.phase, matchNo: g.matchNo, picks: g.picks, colors: g.colors, stocks: g.stocks,
         bots: g.bots.map((b) => ({ id: b.id, name: b.name, char: b.char, color: b.color })),
         order: g.order || null, results: g.results, max: MAX_FIGHTERS,
-        cd: g.phase === 'playing' && g.sim ? g.sim.cd : 0,
+        cd: g.phase === 'playing' ? realtime.countdown(g) : 0,
       },
     };
   },
@@ -109,63 +109,12 @@ const manager = createRoomManager({
       ];
       for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
       g.order = list.map((f) => ({ id: f.id, name: f.name, char: f.char, color: f.bot ? (g.bots.find((b) => b.id === f.id) || {}).color : g.colors[f.id] || null }));
-      g.sim = new Sim({ players: list, stocks: g.stocks, duration: durationSec(), countdown: countdownSec() });
+      realtime.start(room, new Sim({ players: list, stocks: g.stocks, duration: durationSec(), countdown: countdownSec() }));
       g.phase = 'playing';
       g.results = null;
       g.matchNo += 1;
-      const sim = g.sim;
-      let evBuf = []; // eventi dei passi non ancora inviati (si manda lo stato ogni S.SEND_EVERY passi)
-      g.loop = setInterval(() => {
-        if (manager.rooms.get(room.code) !== room || g.sim !== sim) { clearInterval(g.loop); return; }
-        sim.step();
-        evBuf.push(...sim.events);
-        if (sim.tick % S.SEND_EVERY === 0 || sim.over) {
-          for (const [id, set] of g.sockets) {
-            if (!set.size) continue;
-            const msg = JSON.stringify(sim.snapshot(id, evBuf));
-            for (const ws of set) ws.send(msg);
-          }
-          evBuf = [];
-        }
-        if (sim.over) {
-          g.results = sim.results();
-          g.phase = 'results';
-          const end = JSON.stringify({ t: 'end', results: g.results });
-          for (const set of g.sockets.values()) for (const ws of set) ws.send(end);
-          stopMatch(g);
-          manager.broadcast(room);
-        }
-      }, S.TICK * 1000);
-      g.loop.unref?.();
     },
   },
 });
 
-// WebSocket della partita: /api/spintoni/rooms/CODICE/ws?playerId=…&token=…
-function handleUpgrade(req, socket, head, url, parts) {
-  const reject = (code, msg) => { socket.end(`HTTP/1.1 ${code} ${msg}\r\nConnection: close\r\n\r\n`); };
-  if (parts[0] !== 'rooms' || parts[2] !== 'ws') return reject(404, 'Not Found');
-  const room = manager.rooms.get(String(parts[1] || '').toUpperCase());
-  if (!room) return reject(404, 'Not Found');
-  const player = room.players.get(url.searchParams.get('playerId'));
-  if (!player || player.token !== url.searchParams.get('token')) return reject(403, 'Forbidden');
-  const ws = acceptWebSocket(req, socket, head);
-  if (!ws) return;
-  const g = room.game;
-  if (!g.sockets.has(player.id)) g.sockets.set(player.id, new Set());
-  g.sockets.get(player.id).add(ws);
-  room.lastActivity = Date.now();
-  ws.on('message', (text) => {
-    if (text.length > 512) return;
-    let m;
-    try { m = JSON.parse(text); } catch { return; }
-    if (m && m.t === 'in' && g.sim) g.sim.pushInput(player.id, m);
-  });
-  ws.on('close', () => {
-    const set = g.sockets.get(player.id);
-    if (set) { set.delete(ws); if (!set.size) g.sockets.delete(player.id); }
-  });
-  ws.send(JSON.stringify({ t: 'hello', phase: g.phase, matchNo: g.matchNo }));
-}
-
-module.exports = { handleApi: manager.handleApi, handleUpgrade, rooms: manager.rooms };
+module.exports = { handleApi: manager.handleApi, handleUpgrade: realtime.handleUpgrade, rooms: manager.rooms };

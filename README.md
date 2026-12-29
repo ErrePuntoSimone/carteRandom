@@ -90,6 +90,13 @@ Partite da 2 minuti: vince chi fa più KO, o il primo che ne fa 10.
 - **Rete:** il server simula la partita a 20 passi al secondo ed è l'unico a decidere colpi e danni; il telefono prevede subito
   il proprio movimento con lo stesso codice (`public/arena/shared.js`) e mostra gli altri in modo fluido interpolando gli
   aggiornamenti. La partita viaggia su WebSocket (`lib/ws.js`, scritto senza dipendenze), la sala d'attesa sulle stanze comuni.
+- **Partita diretta (peer to peer, anche in Spintoni):** ogni partita parte sul server; se il telefono dell'host riesce a
+  collegarsi direttamente a **tutti** gli altri (WebRTC, `public/p2p.js`) la simulazione passa a lui e i comandi non fanno più
+  il giro dal server. In alto a sinistra si legge "⚡ Diretto" o "☁️ Server". L'host manda al server un salvataggio al secondo:
+  se esce, cambia app o un collegamento cade, il server riprende la partita (`lib/realtime.js`) e la porta a termine.
+  Non c'è un server TURN: dove il collegamento diretto non riesce si gioca sul server come prima. Per trovare il proprio
+  indirizzo si usa il server STUN pubblico di Google, e i telefoni della stanza vedono l'indirizzo IP l'uno dell'altro.
+  L'host gioca senza ritardo di rete e, volendo, potrebbe barare: è pensato per partite tra amici.
 
 ## Spintoni
 
@@ -262,9 +269,12 @@ games/poker/engine.js  regole del poker (puro, testato a parte)
 games/poker/cards.js   mazzo e valutazione delle mani
 games/poker/server.js  API del poker sopra lib/rooms.js
 games/briscola/        regole (engine.js) e API (server.js) della Briscola
-games/arena/           simulazione (sim.js) e server in tempo reale (server.js) di Rissa
-games/spintoni/        simulazione e server in tempo reale di Spintoni
+games/arena/           server di Rissa (la simulazione è in public/arena/sim.js)
+games/spintoni/        server di Spintoni (la simulazione è in public/spintoni/sim.js)
 lib/ws.js              WebSocket minimo per i giochi in tempo reale
+lib/realtime.js        ciclo di gioco di Rissa e Spintoni e passaggio della partita tra server e host
+public/p2p.js          collegamento diretto tra i telefoni
+public/simstate.js     salvataggio dello stato di una partita
 public/index.html      menu dei minigiochi
 public/common.css      stile condiviso
 public/common.js       nome del giocatore ("login") condiviso tra i giochi
