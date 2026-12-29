@@ -88,7 +88,7 @@
       if (es && es.readyState === EventSource.CLOSED) checkSession();
     };
   }
-  function closeStream() { if (es) { es.close(); es = null; } }
+  function closeStream() { clearTimeout(revealTimer); if (es) { es.close(); es = null; } }
   async function checkSession() {
     const s = session;
     if (!s) return;
@@ -108,9 +108,48 @@
   const isManager = () => isHost() || S.table.dealerId === S.you;
   const inHand = () => S.table.phase === 'betting' || S.table.phase === 'showdown';
 
-  function render(state) {
+  // ---------- carte nell'app ----------
+  const SUITS = { s: '♠', h: '♥', d: '♦', c: '♣' };
+  const SUIT_NAMES = { s: 'picche', h: 'cuori', d: 'quadri', c: 'fiori' };
+  const rankOf = (c) => (c[0] === 'T' ? '10' : c[0]);
+  // \uFE0E: semi come testo, non come emoji
+  const cardHtml = (c, cls = '') => `<span class="pcard ${'hd'.includes(c[1]) ? 'red' : ''} ${cls}" role="img" aria-label="${rankOf(c)} di ${SUIT_NAMES[c[1]]}"><b>${rankOf(c)}</b><i>${SUITS[c[1]]}\uFE0E</i></span>`;
+
+  // Quando tutti sono all-in il server manda subito il risultato: qui le carte comuni si girano
+  // una fase alla volta e solo alla fine si mostra chi ha vinto.
+  let shownNo = 0, shownBoard = 0, revealTimer = 0;
+  function staged(state) {
+    clearTimeout(revealTimer);
+    const t = state.table, h = t.hand;
+    if (!t.cards || !h) return state;
+    const total = h.board.length;
+    // prima mano vista (es. pagina ricaricata): niente attesa
+    if (h.no !== shownNo) shownBoard = shownNo ? 0 : total;
+    shownNo = h.no;
+    if (t.phase !== 'over' || !h.runout || shownBoard >= total) { shownBoard = total; return state; }
+    const board = h.board.slice(0, shownBoard);
+    revealTimer = setTimeout(() => {
+      shownBoard = shownBoard < 3 ? 3 : shownBoard + 1;
+      if (shownBoard < total) return render(state);
+      // l'ultima carta resta un attimo da sola prima del risultato
+      render(state, true);
+      revealTimer = setTimeout(() => render(state), 1200);
+    }, 1200);
+    return hideResult(state, board);
+  }
+  function hideResult(state, board) {
+    const t = state.table;
+    const won = Object.fromEntries((t.lastResult || []).map((r) => [r.id, r.amount]));
+    return { ...state, table: {
+      ...t, phase: 'showdown', lastResult: null, revealing: true,
+      seats: t.seats.map((s) => ({ ...s, stack: s.stack - (won[s.id] || 0) })),
+      hand: { ...t.hand, board, mineName: null },
+    } };
+  }
+
+  function render(state, lastCard = false) {
     if (session) PublicRoom.update('poker', state, session);
-    S = state;
+    S = lastCard ? hideResult(state, state.table.hand.board) : staged(state);
     const t = S.table;
     if (!inHand()) actingFor = null;
     if (!isHost() || inHand()) managing = false;
@@ -121,8 +160,21 @@
     renderManager(t);
     renderSettings(t);
     renderMe(t);
-    renderLog(t);
+    if (!t.revealing) renderLog(t);
+    renderMyCards(t);
     renderActions(t);
+  }
+
+  // le proprie carte in grande nella barra in basso
+  function renderMyCards(t) {
+    const h = t.cards && t.phase === 'betting' ? t.hand : null;
+    const show = !!(h && h.mine);
+    const folded = show && h.players[S.you].folded;
+    for (const el of document.querySelectorAll('[data-my-cards]')) {
+      el.hidden = !show;
+      el.classList.toggle('folded', !!folded);
+      el.innerHTML = show ? `${h.mine.map((c) => cardHtml(c)).join('')}<span class="my-name">${esc(h.mineName)}</span>` : '';
+    }
   }
 
   function renderStatus(t) {
@@ -142,18 +194,22 @@
         street = h.streetName;
         const fresh = h.order.every((id) => !h.players[id].acted);
         const cards = { 1: 'il flop (3 carte)', 2: 'il turn', 3: 'il river' };
-        if (h.street === 0 && fresh) { msg = `${dealer} distribuisce 2 carte a testa`; box.classList.add('deal'); }
+        if (t.cards) msg = h.lastAction ? esc(h.lastAction.text) : 'Carte distribuite';
+        else if (h.street === 0 && fresh) { msg = `${dealer} distribuisce 2 carte a testa`; box.classList.add('deal'); }
         else if (h.street > 0 && fresh) { msg = `${dealer} gira ${cards[h.street]}`; box.classList.add('deal'); }
         else msg = h.lastAction ? esc(h.lastAction.text) : '';
         if (h.currentBet > 0) msg += `${msg ? ' · ' : ''}puntata da chiamare: <strong>${n(h.currentBet)}</strong>`;
       } else if (t.phase === 'showdown') {
         street = 'Showdown';
-        msg = h.runout ? `${dealer} gira tutte le carte rimaste: mostrate le mani` : 'Mostrate le carte: chi ha vinto?';
+        msg = t.cards ? 'Tutti all-in: si girano le carte rimaste…' : h.runout ? `${dealer} gira tutte le carte rimaste: mostrate le mani` : 'Mostrate le carte: chi ha vinto?';
         box.classList.add('deal');
       } else {
         street = 'Mano finita';
         pot = h.pots ? h.pots.reduce((s, p) => s + p.amount, 0) : h.pot;
-        msg = 'Pronti per la prossima mano.';
+        const win = t.lastResult && t.lastResult.length === 1 && t.lastResult[0];
+        msg = t.cards && win
+          ? `<strong>${esc(win.name)}</strong> vince ${n(win.amount)}${h.shown && h.shown[win.id] ? ` con <strong>${esc(h.shown[win.id].name)}</strong>` : ''}`
+          : 'Pronti per la prossima mano.';
       }
     }
     $('status-street').textContent = street;
@@ -216,6 +272,7 @@
   }
 
   // ---------- tavolo da poker ----------
+  let drawnBoard = { no: 0, count: 0 }; // carte comuni già disegnate: si anima solo quelle nuove
   const initials = (name) => name.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
   const hue = (str) => [...str].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 
@@ -247,10 +304,19 @@
     let street = 'In attesa', pot = 0, revealed = 0;
     if (h && (showHand || over)) {
       pot = over && h.pots ? h.pots.reduce((s, p) => s + p.amount, 0) : h.pot;
-      revealed = [0, 3, 4, 5][h.street];
+      revealed = t.cards ? h.board.length : [0, 3, 4, 5][h.street];
       street = t.phase === 'showdown' ? 'Showdown' : over ? 'Mano finita' : h.streetName;
     }
-    const slots = Array.from({ length: 5 }, (_, i) => `<span class="slot ${i < revealed ? 'on' : ''}"></span>`).join('');
+    // carte comuni: quelle vere restano coperte, quelle dell'app si vedono (in evidenza quelle della mano vincente)
+    const board = t.cards && h ? h.board : null;
+    const shown = (t.cards && h && h.shown) || {};
+    const bestOf = (id) => (over && won[id] && shown[id] ? shown[id].best : []);
+    const winning = new Set(over ? seats.flatMap((s) => bestOf(s.id)) : []);
+    const drawn = h && drawnBoard.no === h.no ? drawnBoard.count : 0;
+    if (board) drawnBoard = { no: h.no, count: board.length };
+    const slots = board ? Array.from({ length: 5 }, (_, i) => (board[i]
+      ? cardHtml(board[i], `${i >= drawn ? 'new' : ''} ${winning.has(board[i]) ? 'best' : winning.size ? 'dim' : ''}`)
+      : '<span class="pcard vuota"></span>')).join('') : Array.from({ length: 5 }, (_, i) => `<span class="slot ${i < revealed ? 'on' : ''}"></span>`).join('');
     html += `<div class="tcenter">
       <div class="c-street">${esc(street)}</div>
       <div class="c-cards" aria-label="${revealed} carte comuni sul tavolo">${slots}</div>
@@ -270,6 +336,15 @@
       if (won[s.id]) cls.push('winner');
       if (p.y < 50) cls.push('top');
 
+      // carte del giocatore: scoperte se sono le proprie o allo showdown, altrimenti coperte
+      let cards = '';
+      if (t.cards && hp && !hp.folded) {
+        const face = shown[s.id] ? shown[s.id].cards : s.id === S.you ? h.mine : null;
+        const best = bestOf(s.id);
+        if (face) cards = `<div class="pcards faces">${face.map((c) => cardHtml(c, best.includes(c) ? 'best' : best.length ? 'dim' : '')).join('')}</div>`;
+        else if (!over) cards = '<div class="pcards backs"><span></span><span></span></div>';
+      }
+
       let tag = '';
       if (won[s.id]) tag = `<span class="ptag win">+${n(won[s.id])}</span>`;
       else if (hp && hp.allIn) tag = '<span class="ptag allin">ALL-IN</span>';
@@ -281,21 +356,23 @@
 
       const blind = showHand && s.id === h.sbId ? '<span class="pblind sb">SB</span>'
         : showHand && s.id === h.bbId ? '<span class="pblind bb">BB</span>' : '';
+      // puntata sul panno, davanti al giocatore; se coprirebbe le carte comuni va sotto il suo nome
+      const bet = hp && hp.bet > 0 && t.phase === 'betting' ? `<span class="chipdot"></span>${n(hp.bet)}` : '';
+      const b = pos(i, 0.56);
+      const betInSeat = t.cards && b.y > 30 && b.y < 57;
       html += `<div class="${cls.join(' ')}" style="left:${p.x}%;top:${p.y}%" data-id="${s.id}">
         <div class="avatar" style="--h:${hue(s.name)}">${esc(initials(s.name))}${s.id === S.hostId ? '<span class="crown" title="Host">👑</span>' : ''}
           <span class="odot ${online[s.id] ? 'on' : ''}"></span></div>
+        ${cards}
         <div class="plate">
           <div class="pname">${esc(s.name)}${s.id === S.you ? ' <span class="you">(tu)</span>' : ''}</div>
           <div class="pstack">${n(s.stack)}${blind}</div>
         </div>
+        ${bet && betInSeat ? `<div class="pbet in-seat">${bet}</div>` : ''}
         ${tag}
       </div>`;
 
-      // puntata davanti al giocatore
-      if (hp && hp.bet > 0 && t.phase === 'betting') {
-        const b = pos(i, 0.56);
-        html += `<div class="pbet" style="left:${b.x}%;top:${b.y}%"><span class="chipdot"></span>${n(hp.bet)}</div>`;
-      }
+      if (bet && !betInSeat) html += `<div class="pbet" style="left:${b.x}%;top:${b.y}%">${bet}</div>`;
       // bottone del dealer sul panno, leggermente di lato
       if (s.id === dealerId) {
         const a = p.a + (total > 2 ? 0.32 : 0.5);
@@ -318,11 +395,12 @@
         </span>`;
     }
     $('ptable').dataset.count = count;
+    $('ptable').classList.toggle('with-cards', t.cards);
   }
 
   function renderShowdown(t) {
     const h = t.hand;
-    const show = t.phase === 'showdown' && h && h.pots;
+    const show = !t.cards && t.phase === 'showdown' && h && h.pots;
     $('showdown').hidden = !show;
     if (!show) return;
     const can = isManager();
@@ -348,8 +426,13 @@
     const show = t.phase === 'over' && t.lastResult;
     $('result').hidden = !show;
     if (!show) return;
-    $('result-list').innerHTML = t.lastResult.map((r) => `<li><span><strong>${esc(r.name)}</strong> vince ${n(r.amount)}</span>
-      <span class="${r.net > 0 ? 'pos' : ''}">${r.net > 0 ? '+' : ''}${n(r.net)}</span></li>`).join('');
+    const shown = (t.cards && t.hand.shown) || {};
+    const handName = (id) => (shown[id] ? `<br><span class="muted small">${esc(shown[id].name)}</span>` : '');
+    const winners = new Set(t.lastResult.map((r) => r.id));
+    $('result-list').innerHTML = t.lastResult.map((r) => `<li><span><strong>${esc(r.name)}</strong> vince ${n(r.amount)}${handName(r.id)}</span>
+      <span class="${r.net > 0 ? 'pos' : ''}">${r.net > 0 ? '+' : ''}${n(r.net)}</span></li>`).join('')
+      + Object.keys(shown).filter((id) => !winners.has(id)).map((id) => `<li><span>${esc(nameOf(id))}${handName(id)}</span>
+      <span class="muted">-${n(t.hand.players[id].committed)}</span></li>`).join('');
   }
 
   function renderManager(t) {
@@ -407,8 +490,9 @@
     if (!mine) {
       bar.hidden = true; wait.hidden = false;
       $('wait-text').innerHTML = `Tocca a <strong>${esc(nameOf(actor))}</strong>`;
-      $('btn-act-for').hidden = !isManager();
-      $('btn-act-for').textContent = `Agisci per ${nameOf(actor)}`;
+      // con le carte nell'app l'host può solo sbloccare il tavolo con check o fold
+      $('btn-act-for').hidden = t.cards ? !isHost() : !isManager();
+      $('btn-act-for').textContent = t.cards ? `${av.canCheck ? 'Check' : 'Fold'} al suo posto` : `Agisci per ${nameOf(actor)}`;
       return;
     }
     wait.hidden = true; bar.hidden = false;
@@ -508,6 +592,12 @@
     if (e.target.id === 'btn-stop-for') { actingFor = null; render(S); }
   });
   $('btn-act-for').addEventListener('click', () => {
+    if (S.table.cards) {
+      const av = S.table.available;
+      const type = av.canCheck ? 'check' : 'fold';
+      if (confirm(`${nameOf(av.playerId)} non risponde? Fai ${type} al suo posto?`)) actAs(type);
+      return;
+    }
     actingFor = S.table.available && S.table.available.playerId;
     render(S);
   });
@@ -574,10 +664,10 @@
   $('btn-rebuy').addEventListener('click', () => run('rebuy'));
 
   // ---------- home ----------
-  $('btn-create').addEventListener('click', async () => {
+  for (const b of document.querySelectorAll('[data-create]')) b.addEventListener('click', async () => {
     const name = Player.require();
     if (!name) return;
-    try { enterRoom(await api('/api/poker/rooms', { name })); }
+    try { enterRoom(await api('/api/poker/rooms', { name, cards: b.dataset.create === 'app' })); }
     catch (err) { $('home-error').textContent = err.message; }
   });
   $('form-join').addEventListener('submit', async (e) => {

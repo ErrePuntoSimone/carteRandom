@@ -231,7 +231,55 @@ details.panel[open] > summary { margin-bottom: 12px; }
 }
 
 .seat-hint {
-  margin: 8px 8px 0; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  margin: 24px 8px 0; display: flex; flex-direction: column; align-items: center; gap: 8px;
 }
 .seat-hint strong { color: var(--text); }
 .seat-move { display: flex; gap: 8px; }
+
+/* ---------- scelta della modalità ---------- */
+.modes { display: flex; flex-direction: column; gap: 10px; }
+.mode { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 14px 16px; }
+.mode span { font-size: .85rem; font-weight: 500; opacity: .85; }
+
+/* ---------- carte nell'app ---------- */
+.pcard {
+  --w: 34px;
+  width: var(--w); height: calc(var(--w) * 1.42); flex: none;
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+  border-radius: calc(var(--w) * .14); background: var(--card-bg); color: var(--black);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .45); line-height: 1;
+}
+.pcard b { font-size: calc(var(--w) * .56); font-weight: 800; letter-spacing: -.04em; }
+.pcard i { font-size: calc(var(--w) * .56); font-style: normal; }
+.pcard.red { color: var(--red); }
+.pcard.vuota { background: none; box-shadow: none; border: 1.5px dashed rgba(255, 255, 255, .3); }
+.pcard.best { box-shadow: 0 0 0 2px var(--accent), 0 2px 6px rgba(0, 0, 0, .5); }
+.pcard.dim { filter: brightness(.6); }
+.pcard.new { animation: flip .4s ease-out backwards; }
+@keyframes flip { from { transform: rotateY(90deg); } }
+
+.with-cards .tcenter { width: 60%; top: 42%; z-index: 1; }
+.with-cards .c-cards .pcard { --w: 30px; }
+.with-cards .pseat { z-index: 3; }
+.pcards { display: flex; gap: 2px; z-index: 1; }
+.pcards.faces { margin-top: -32px; }
+.pcards.faces .pcard { --w: 28px; }
+.pcards.backs { position: absolute; top: 14px; left: calc(50% + 12px); gap: 0; }
+.pcards.backs span {
+  width: 15px; height: 21px; border-radius: 3px; border: 1.5px solid #fff;
+  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, .2) 0 2px, transparent 2px 4px), #b02323;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .5);
+}
+.pcards.backs span:first-child { transform: rotate(-9deg); }
+.pcards.backs span:last-child { transform: rotate(9deg); margin-left: -6px; }
+.with-cards .plate { position: relative; z-index: 2; }
+
+.action-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.action-head .action-who { margin: 0; text-align: right; }
+.my-cards { display: flex; align-items: center; gap: 5px; }
+.my-cards .pcard { --w: 40px; }
+.my-cards .my-name { margin-left: 5px; font-size: .85rem; font-weight: 700; color: var(--text); }
+.my-cards.folded { opacity: .45; }
+
+@media (prefers-reduced-motion: reduce) { .pcard.new { animation: none; } }
+.pbet.in-seat { position: static; transform: none; margin-top: 3px; animation: none; }
