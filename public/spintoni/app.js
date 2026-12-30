@@ -247,7 +247,7 @@
     const canvas = $('canvas');
     const ctx = canvas.getContext('2d');
     let scene = null;
-    let ws = null, raf = 0, sendTimer = 0, matchNo = -1, active = false;
+    let ws = null, net = null, raf = 0, sendTimer = 0, matchNo = -1, active = false;
     let W = 0, H = 0, dpr = 1, scale = 1, offX = 0, offY = 0;
 
     let snaps = [], clockOffset = null, last = null;
@@ -285,12 +285,19 @@
       seq = 0; pending = []; pred = null; prevPred = null; meAlive = false;
       particles = []; rings = []; impacts = []; shake = 0; cardsKey = ''; spKey = '-'; flashUntil.clear(); wasGround.clear();
       resize();
+      net = P2P.create({
+        me: session.playerId, Sim: SpintoniSim.Sim, tick: S.TICK, sendEvery: S.SEND_EVERY, socket: () => ws,
+        onSnapshot, onEvents: (list) => list.forEach(onEvent),
+        // il tempo della partita ora arriva da un altro orologio
+        onSwitch(rewind) { clockOffset = null; if (rewind) snaps = []; },
+      });
       connect();
       sendTimer = setInterval(sendInput, S.TICK * 1000);
       raf = requestAnimationFrame(frame);
     }
     function stop() {
       active = false;
+      if (net) { net.close(); net = null; }
       if (ws) { ws.onclose = null; try { ws.close(); } catch { /* ignora */ } ws = null; }
       clearInterval(sendTimer); clearInterval(cdTimer);
       cancelAnimationFrame(raf);
@@ -302,11 +309,11 @@
       const proto = location.protocol === 'https:' ? 'wss' : 'ws';
       ws = new WebSocket(`${proto}://${location.host}/api/spintoni/rooms/${session.code}/ws?${q}`);
       ws.onmessage = (e) => onMessage(JSON.parse(e.data));
-      ws.onclose = () => { if (active) setTimeout(() => active && connect(), 1000); };
+      ws.onclose = () => { if (net) net.disconnected(); if (active) setTimeout(() => active && connect(), 1000); };
     }
     function onMessage(m) {
-      if (m.t === 's') onSnapshot(m);
-      else if (m.t === 'end') stop();
+      if (m.t === 'end') stop();
+      else if (net) net.handle(m);
     }
 
     function onSnapshot(m) {
@@ -428,8 +435,8 @@
       const rebuild = cardsKey.split('|').length !== list.length || !cardsKey;
       cardsKey = key;
       if (rebuild) {
-        $('cards').innerHTML = list.map((f) => `<div class="fcard" data-f="${f.id}" style="--c:${D.SLOT_COLORS[f.sl % 4]}">
-          <canvas data-mini="${f.c}" data-id="${esc(f.id)}"></canvas><div><div class="fn">${esc(f.id === R.you ? 'Tu' : nameOf(f.id))}</div>
+        $('cards').innerHTML = list.map((f) => `<div class="fcard" data-f="${esc(f.id)}" style="--c:${D.SLOT_COLORS[f.sl % 4]}">
+          <canvas data-mini="${esc(f.c)}" data-id="${esc(f.id)}"></canvas><div><div class="fn">${esc(f.id === R.you ? 'Tu' : nameOf(f.id))}</div>
           <div class="pc"></div><div class="lv"></div></div></div>`).join('');
         for (const c of $('cards').querySelectorAll('[data-mini]')) D.portrait(c, c.dataset.mini, colorOf(c.dataset.id));
       }
@@ -466,13 +473,13 @@
     }
 
     function sendInput() {
-      if (!ws || ws.readyState !== 1) return;
+      if (!net || !net.canSend()) return;
       const h = held();
       // giù appena premuto: scende dalle piattaforme
       const inp = { mx: h.mx, up: h.up, down: h.down, hd: h.hd, hb: h.hb, ul: press.ul, j: press.j, l: press.l, h: press.h, sp: press.s, d: press.d, dd: press.dd };
       press.j = press.l = press.h = press.s = press.d = press.dd = press.ul = false;
       seq += 1;
-      ws.send(JSON.stringify({ t: 'in', s: seq, mx: +inp.mx.toFixed(3), up: inp.up ? 1 : 0, dn: inp.down ? 1 : 0, j: inp.j ? 1 : 0, l: inp.l ? 1 : 0, h: inp.h ? 1 : 0, sp: inp.sp ? 1 : 0, hd: inp.hd ? 1 : 0, d: inp.d ? 1 : 0, dd: inp.dd ? 1 : 0, ...(inp.hb ? { hb: inp.hb } : {}), ...(inp.ul ? { ul: 1 } : {}) }));
+      net.sendInput({ t: 'in', s: seq, mx: +inp.mx.toFixed(3), up: inp.up ? 1 : 0, dn: inp.down ? 1 : 0, j: inp.j ? 1 : 0, l: inp.l ? 1 : 0, h: inp.h ? 1 : 0, sp: inp.sp ? 1 : 0, hd: inp.hd ? 1 : 0, d: inp.d ? 1 : 0, dd: inp.dd ? 1 : 0, ...(inp.hb ? { hb: inp.hb } : {}), ...(inp.ul ? { ul: 1 } : {}) });
       if (pred && meAlive && !(last && last.raw.cd > 0)) {
         pending.push({ s: seq, inp });
         prevPred = { ...pred };

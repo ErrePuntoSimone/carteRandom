@@ -132,3 +132,11 @@ select, #custom-wrap { margin-bottom: 12px; }
 .btn.cta { font-size: 1.2rem; padding: 18px 20px; margin-bottom: 12px; box-shadow: 0 0 0 4px rgba(245, 197, 66, .25); animation: cta-pulse 2s ease-in-out infinite; }
 @keyframes cta-pulse { 50% { box-shadow: 0 0 0 8px rgba(245, 197, 66, .08); } }
 @media (prefers-reduced-motion: reduce) { .btn.cta { animation: none; } }
+
+/* partite in tempo reale: da dove arriva la partita (public/p2p.js) */
+.net-badge {
+  position: absolute; left: calc(10px + env(safe-area-inset-left)); top: calc(56px + env(safe-area-inset-top)); z-index: 5;
+  padding: 2px 8px; border-radius: 999px; font-size: .68rem; font-weight: 700;
+  background: rgba(0, 0, 0, .4); color: rgba(255, 255, 255, .75); pointer-events: none;
+}
+.net-badge.direct { color: #69f0ae; }

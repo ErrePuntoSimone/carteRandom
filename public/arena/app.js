@@ -195,7 +195,7 @@
     const canvas = $('canvas');
     const ctx = canvas.getContext('2d');
     let ground = null, bushes = null;
-    let ws = null, raf = 0, sendTimer = 0, matchNo = -1, active = false;
+    let ws = null, net = null, raf = 0, sendTimer = 0, matchNo = -1, active = false;
     let W = 0, H = 0, dpr = 1, scale = 1;
 
     // stato ricevuto
@@ -243,6 +243,12 @@
       particles = []; numbers = []; waves = []; feed = [];
       myChar = (S && S.game.picks[S.you]) || 'folgore';
       resize();
+      net = P2P.create({
+        me: session.playerId, Sim: ArenaSim.Sim, tick: A.TICK, sendEvery: 1, socket: () => ws,
+        onSnapshot, onEvents: (list) => list.forEach(onEvent),
+        // il tempo della partita ora arriva da un altro orologio
+        onSwitch(rewind) { clockOffset = null; if (rewind) snaps = []; },
+      });
       connect();
       sendTimer = setInterval(sendInput, A.TICK * 1000);
       raf = requestAnimationFrame(frame);
@@ -250,6 +256,7 @@
 
     function stop() {
       active = false;
+      if (net) { net.close(); net = null; }
       if (ws) { ws.onclose = null; try { ws.close(); } catch { /* ignora */ } ws = null; }
       clearInterval(sendTimer); clearInterval(cdTimer);
       cancelAnimationFrame(raf);
@@ -261,12 +268,12 @@
       const proto = location.protocol === 'https:' ? 'wss' : 'ws';
       ws = new WebSocket(`${proto}://${location.host}/api/arena/rooms/${session.code}/ws?${q}`);
       ws.onmessage = (e) => onMessage(JSON.parse(e.data));
-      ws.onclose = () => { if (active) setTimeout(() => active && connect(), 1000); };
+      ws.onclose = () => { if (net) net.disconnected(); if (active) setTimeout(() => active && connect(), 1000); };
     }
 
     function onMessage(m) {
-      if (m.t === 's') onSnapshot(m);
-      else if (m.t === 'end') stop();
+      if (m.t === 'end') stop();
+      else if (net) net.handle(m);
     }
 
     function onSnapshot(m) {
@@ -366,7 +373,7 @@
       const sc = m.sc.slice().sort((a, b) => b.k - a.k);
       const top = sc.slice(0, 3);
       if (!top.some((x) => x.id === S.you)) { const mine = sc.find((x) => x.id === S.you); if (mine) top.push(mine); }
-      $('board').innerHTML = top.map((x) => `<div class="${x.id === S.you ? 'me' : ''}"><span class="dotc" style="background:${A.CHARS[x.c].color}"></span>${esc(x.n)} <b>${x.k}</b></div>`).join('');
+      $('board').innerHTML = top.map((x) => `<div class="${x.id === S.you ? 'me' : ''}"><span class="dotc" style="background:${A.CHARS[x.c].color}"></span>${esc(x.n)} <b>${esc(x.k)}</b></div>`).join('');
       if (me) {
         $('dead').hidden = me.al;
         if (!me.al) $('dead-text').textContent = `Rientri tra ${Math.ceil(me.rs)}…`;
@@ -417,7 +424,7 @@
     }
 
     function sendInput() {
-      if (!ws || ws.readyState !== 1) return;
+      if (!net || !net.canSend()) return;
       const now = performance.now();
       const { mx, my } = moveVector();
       let { ax, ay } = aimVector();
@@ -428,7 +435,7 @@
       if (Math.hypot(ax, ay) > 0.2) aimAngle = Math.atan2(ay, ax);
       else if (Math.hypot(mx, my) > 0.2) aimAngle = Math.atan2(my, mx);
       seq += 1;
-      ws.send(JSON.stringify({ t: 'in', s: seq, mx: +mx.toFixed(3), my: +my.toFixed(3), ax: +ax.toFixed(3), ay: +ay.toFixed(3), f: fireCount, u: superCount }));
+      net.sendInput({ t: 'in', s: seq, mx: +mx.toFixed(3), my: +my.toFixed(3), ax: +ax.toFixed(3), ay: +ay.toFixed(3), f: fireCount, u: superCount });
       // previsione immediata del mio movimento
       const me = last && last.p.get(S.you);
       if (pred && me && me.al && !me.d && !(last.raw.cd > 0)) {

@@ -18,6 +18,7 @@ class GameError extends Error {
 function createTable(settings = {}, cards = false) {
   return {
     cards,
+    odds: false,        // carte nell'app: ognuno vede la propria percentuale di vincita
     settings: {
       startingStack: 1000,
       smallBlind: 10,
@@ -161,6 +162,14 @@ function updateSettings(t, s) {
     const when = t.phase === 'betting' || t.phase === 'showdown' ? ' dalla prossima mano' : '';
     log(t, `Bui: ${next.smallBlind}/${next.bigBlind}${when}`);
   }
+}
+
+function setOdds(t, value) {
+  if (!t.cards) throw new GameError('La percentuale di vincita c\'è solo con le carte nell\'app.');
+  ensureBetweenHands(t);
+  if (t.odds === !!value) return;
+  t.odds = !!value;
+  log(t, `Percentuale di vincita ${t.odds ? 'attivata' : 'disattivata'}`);
 }
 
 // ---------- mano ----------
@@ -516,6 +525,7 @@ function publicView(t, viewerId) {
   const h = t.hand;
   return {
     cards: t.cards,
+    odds: t.odds,
     settings: t.settings,
     phase: t.phase,
     handNo: t.handNo,
@@ -537,5 +547,5 @@ function publicView(t, viewerId) {
 module.exports = {
   GameError, STREETS,
   createTable, addPlayer, removePlayer, setSittingOut, setStack, rebuy, moveSeat, setDealer,
-  updateSettings, startHand, act, award, available, computePots, publicView,
+  updateSettings, setOdds, startHand, act, award, available, computePots, publicView,
 };

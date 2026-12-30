@@ -165,15 +165,43 @@
     renderActions(t);
   }
 
+  // Le proprie carte sono coperte a ogni nuova mano: un tocco le mostra, un altro le nasconde.
+  let peekHand = ''; // mano in cui sono scoperte
+  const handKey = () => `${S.code}-${S.table.hand.no}`;
+  const peeking = () => peekHand === handKey();
+  const BACK = '<span class="pcard back"></span>';
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-peek]') || !S || !S.table.hand) return;
+    peekHand = peeking() ? '' : handKey();
+    render(S);
+  });
+
+  // percentuale di vincita contro chi è ancora in mano; si ricalcola solo quando cambia qualcosa
+  let oddsCache = { key: '', html: '' };
+  function oddsHtml(h) {
+    if (!S.table.odds || h.players[S.you].folded) return '';
+    const rivals = h.order.filter((id) => id !== S.you && !h.players[id].folded).length;
+    const key = [handKey(), h.board.length, rivals].join('-');
+    if (oddsCache.key !== key) {
+      const p = Math.round(PokerOdds.winChance(h.mine, h.board, rivals) * 100);
+      oddsCache = { key, html: `<span class="my-odds">📊 ${p}% di vincere</span>` };
+    }
+    return oddsCache.html;
+  }
+
   // le proprie carte in grande nella barra in basso
   function renderMyCards(t) {
     const h = t.cards && t.phase === 'betting' ? t.hand : null;
     const show = !!(h && h.mine);
     const folded = show && h.players[S.you].folded;
-    for (const el of document.querySelectorAll('[data-my-cards]')) {
+    for (const el of document.querySelectorAll('.my-cards')) {
       el.hidden = !show;
       el.classList.toggle('folded', !!folded);
-      el.innerHTML = show ? `${h.mine.map((c) => cardHtml(c)).join('')}<span class="my-name">${esc(h.mineName)}</span>` : '';
+      const open = show && peeking();
+      el.title = open ? 'Tocca per nascondere le carte' : 'Tocca per vedere le carte';
+      el.innerHTML = !show ? '' : open
+        ? `${h.mine.map((c) => cardHtml(c)).join('')}<span class="my-name">${esc(h.mineName)}${oddsHtml(h)}</span>`
+        : `${BACK}${BACK}<span class="my-name">Tocca per vedere</span>`;
     }
   }
 
@@ -214,6 +242,7 @@
     }
     $('status-street').textContent = street;
     $('status-msg').innerHTML = msg;
+    $('odds-note').hidden = !t.odds;
   }
 
   function renderSeats(t) {
@@ -339,9 +368,11 @@
       // carte del giocatore: scoperte se sono le proprie o allo showdown, altrimenti coperte
       let cards = '';
       if (t.cards && hp && !hp.folded) {
-        const face = shown[s.id] ? shown[s.id].cards : s.id === S.you ? h.mine : null;
+        const own = s.id === S.you && !shown[s.id];
+        const face = shown[s.id] ? shown[s.id].cards : own && peeking() ? h.mine : null;
         const best = bestOf(s.id);
-        if (face) cards = `<div class="pcards faces">${face.map((c) => cardHtml(c, best.includes(c) ? 'best' : best.length ? 'dim' : '')).join('')}</div>`;
+        if (own) cards = `<button type="button" class="pcards faces" data-peek title="Tocca per ${face ? 'nascondere' : 'vedere'} le carte">${face ? face.map((c) => cardHtml(c)).join('') : BACK + BACK}</button>`;
+        else if (face) cards = `<div class="pcards faces">${face.map((c) => cardHtml(c, best.includes(c) ? 'best' : best.length ? 'dim' : '')).join('')}</div>`;
         else if (!over) cards = '<div class="pcards backs"><span></span><span></span></div>';
       }
 
@@ -439,6 +470,8 @@
     const show = !inHand() && isManager();
     $('manager-panel').hidden = !show;
     if (!show) return;
+    $('odds-row').hidden = !(t.cards && isHost());
+    $('toggle-odds').checked = t.odds;
     const ready = t.seats.filter((s) => s.stack > 0 && !s.sittingOut && !s.leaving);
     $('btn-start').textContent = t.handNo === 0 ? '▶ Inizia la partita' : '▶ Prossima mano';
     $('btn-start').disabled = ready.length < 2;
@@ -632,6 +665,9 @@
   });
 
   // ---------- gestione tavolo ----------
+  $('toggle-odds').addEventListener('change', async (e) => {
+    if (!await run('odds', { value: e.target.checked })) e.target.checked = S.table.odds;
+  });
   $('btn-start').addEventListener('click', () => run('start'));
   $('btn-manage').addEventListener('click', () => { managing = !managing; render(S); });
   $('seats').addEventListener('click', async (e) => {

@@ -32,10 +32,13 @@ Le carte vengono estratte senza ripetizioni, quindi servono almeno tante carte q
 Texas Hold'em no-limit. Chi crea il tavolo sceglie la modalità:
 
 - **Carte nell'app:** partita completa. L'app mescola, dà due carte a testa (visibili solo a chi le ha), gira flop, turn
-  e river, riconosce le mani e assegna i piatti da sola, compresi quelli laterali e i pareggi. Sotto le proprie carte
-  c'è scritto che mano si ha. Se sono tutti all-in le carte comuni si girano una fase alla volta. Allo showdown si vedono le carte di
+  e river, riconosce le mani e assegna i piatti da sola, compresi quelli laterali e i pareggi. Le proprie
+  carte sono coperte a ogni nuova mano: un tocco le mostra (con scritto che mano si ha), un altro le nasconde. Se sono tutti all-in le carte comuni si girano una fase alla volta. Allo showdown si vedono le carte di
   chi è rimasto in gioco; se gli altri passano, chi vince non le mostra. Se qualcuno non risponde, solo l'host può fare
   check o fold al suo posto (nessuno può puntare le fiches di un altro).
+  Prima di iniziare (o tra una mano e l'altra) l'host può attivare la **percentuale di vincita**: insieme alle proprie carte
+  scoperte ognuno vede quanto è probabile vincere contro chi è ancora in mano. La calcola il telefono simulando 5000 mani
+  (`public/poker/odds.js`) senza conoscere le carte altrui; un pareggio vale la sua quota di piatto.
 - **Carte vere:** il mazzo è sul tavolo, l'app fa da "banco" e tiene i conti.
 
 Ognuno si siede al tavolo dal proprio telefono con il codice o il link.
@@ -87,6 +90,13 @@ Partite da 2 minuti: vince chi fa più KO, o il primo che ne fa 10.
 - **Rete:** il server simula la partita a 20 passi al secondo ed è l'unico a decidere colpi e danni; il telefono prevede subito
   il proprio movimento con lo stesso codice (`public/arena/shared.js`) e mostra gli altri in modo fluido interpolando gli
   aggiornamenti. La partita viaggia su WebSocket (`lib/ws.js`, scritto senza dipendenze), la sala d'attesa sulle stanze comuni.
+- **Partita diretta (peer to peer, anche in Spintoni):** ogni partita parte sul server; se il telefono dell'host riesce a
+  collegarsi direttamente a **tutti** gli altri (WebRTC, `public/p2p.js`) la simulazione passa a lui e i comandi non fanno più
+  il giro dal server. In alto a sinistra si legge "⚡ Diretto" o "☁️ Server". L'host manda al server un salvataggio al secondo:
+  se esce, cambia app o un collegamento cade, il server riprende la partita (`lib/realtime.js`) e la porta a termine.
+  Non c'è un server TURN: dove il collegamento diretto non riesce si gioca sul server come prima. Per trovare il proprio
+  indirizzo si usa il server STUN pubblico di Google, e i telefoni della stanza vedono l'indirizzo IP l'uno dell'altro.
+  L'host gioca senza ritardo di rete e, volendo, potrebbe barare: è pensato per partite tra amici.
 
 ## Spintoni
 
@@ -259,9 +269,12 @@ games/poker/engine.js  regole del poker (puro, testato a parte)
 games/poker/cards.js   mazzo e valutazione delle mani
 games/poker/server.js  API del poker sopra lib/rooms.js
 games/briscola/        regole (engine.js) e API (server.js) della Briscola
-games/arena/           simulazione (sim.js) e server in tempo reale (server.js) di Rissa
-games/spintoni/        simulazione e server in tempo reale di Spintoni
+games/arena/           server di Rissa (la simulazione è in public/arena/sim.js)
+games/spintoni/        server di Spintoni (la simulazione è in public/spintoni/sim.js)
 lib/ws.js              WebSocket minimo per i giochi in tempo reale
+lib/realtime.js        ciclo di gioco di Rissa e Spintoni e passaggio della partita tra server e host
+public/p2p.js          collegamento diretto tra i telefoni
+public/simstate.js     salvataggio dello stato di una partita
 public/index.html      menu dei minigiochi
 public/common.css      stile condiviso
 public/common.js       nome del giocatore ("login") condiviso tra i giochi
