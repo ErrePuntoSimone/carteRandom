@@ -10,6 +10,7 @@ const poker = require('./games/poker/server');
 const briscola = require('./games/briscola/server');
 const arena = require('./games/arena/server');
 const spintoni = require('./games/spintoni/server');
+const scontrino = require('./games/scontrino/server');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -21,6 +22,7 @@ const API = {
   briscola: briscola.handleApi,
   arena: arena.handleApi,
   spintoni: spintoni.handleApi,
+  scontrino: scontrino.handleApi,
 };
 
 const MIME = {
@@ -96,7 +98,7 @@ function serveStatic(req, res, pathname) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   try {
-    if (url.pathname === '/healthz') return sendJson(res, 200, { ok: true, rooms: carte.rooms.size + poker.rooms.size + briscola.rooms.size + arena.rooms.size + spintoni.rooms.size });
+    if (url.pathname === '/healthz') return sendJson(res, 200, { ok: true, rooms: carte.rooms.size + poker.rooms.size + briscola.rooms.size + arena.rooms.size + spintoni.rooms.size + scontrino.rooms.size });
     if (url.pathname.startsWith('/api/')) {
       const [, game, ...parts] = url.pathname.split('/').filter(Boolean);
       const handler = API[game];
