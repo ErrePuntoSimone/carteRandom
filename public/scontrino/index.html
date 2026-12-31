@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f5132">
+  <title>Scontrino · Minigiochi</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧾</text></svg>">
+  <link rel="stylesheet" href="/common.css">
+  <link rel="stylesheet" href="/scontrino/style.css">
+</head>
+<body>
+  <main id="app">
+    <!-- HOME -->
+    <section id="screen-home" class="screen" hidden>
+      <a class="back" href="/">← Menu</a>
+      <header class="hero">
+        <div class="logo">🧾</div>
+        <h1>Scontrino</h1>
+        <p class="sub">Fotografa il conto, invita gli amici e ognuno tocca quello che ha preso.</p>
+      </header>
+
+      <div class="panel who">
+        <span>Giochi come <strong id="who-name"></strong></span>
+        <a id="link-change" class="linkish" href="/">Cambia nome</a>
+      </div>
+
+      <!-- arrivo da un invito: il pulsante per entrare è il protagonista -->
+      <div id="invite" class="panel invite" hidden>
+        <div class="invite-title">Sei stato invitato! 🎉</div>
+        <div class="invite-code" id="invite-code" aria-label="Codice"></div>
+        <button id="btn-join-invite" class="btn primary block cta" type="button">Entra nella stanza</button>
+        <p class="muted small center">Non volevi entrare in questa stanza? <button id="btn-show-create" class="linkish small" type="button">crea una nuova stanza</button></p>
+      </div>
+
+      <div id="home-main">
+
+      <div class="panel">
+        <button id="btn-create" class="btn primary block">Crea una nuova stanza</button>
+      </div>
+
+      <form id="form-join" class="panel" autocomplete="off">
+        <label for="input-code">Hai un codice?</label>
+        <div class="row">
+          <input id="input-code" maxlength="5" placeholder="ABCDE" class="code-input" autocapitalize="characters" spellcheck="false">
+          <button class="btn" type="submit">Entra</button>
+        </div>
+      </form>
+      </div>
+      <p id="home-error" class="error" role="alert"></p>
+    </section>
+
+    <!-- ROOM -->
+    <section id="screen-room" class="screen" hidden>
+      <header class="room-head">
+        <div>
+          <span class="muted small">Stanza</span>
+          <div class="room-code" id="room-code">-----</div>
+        </div>
+        <div class="head-actions">
+          <button id="btn-share" class="btn small">Invita</button>
+          <button id="btn-leave" class="btn small ghost">Esci</button>
+        </div>
+      </header>
+
+      <div id="conn-banner" class="banner" hidden>Riconnessione…</div>
+
+      <div id="scan-panel" class="panel" hidden>
+        <label class="btn primary block center scan">📷 Fotografa lo scontrino
+          <input id="input-photo" type="file" accept="image/*" class="sr-only">
+        </label>
+        <p class="muted small center">La foto resta sul tuo telefono. Stendi bene lo scontrino, in piena luce.</p>
+        <p id="scan-status" class="center" role="status"></p>
+        <img id="preview" alt="Foto dello scontrino" hidden>
+      </div>
+
+      <div class="panel due">
+        <span>La tua parte</span>
+        <strong id="my-due">0,00 €</strong>
+      </div>
+
+      <div class="panel">
+        <h2>Voci</h2>
+        <p id="items-hint" class="muted small"></p>
+        <ul id="item-list" class="items"></ul>
+        <p id="sum-label" class="small"></p>
+        <form id="form-item" autocomplete="off" hidden>
+          <div class="row">
+            <input id="item-name" maxlength="60" placeholder="Voce" aria-label="Nome della voce" required>
+            <input id="item-price" inputmode="decimal" placeholder="0,00" aria-label="Prezzo in euro" required>
+            <button id="btn-item" class="btn" type="submit">Aggiungi</button>
+          </div>
+          <button id="btn-cancel" class="linkish small" type="button" hidden>Annulla modifica</button>
+        </form>
+        <p id="room-error" class="error" role="alert"></p>
+      </div>
+
+      <div class="panel">
+        <h2>Quote</h2>
+        <ul id="due-list" class="items"></ul>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="/common.js"></script>
+  <script src="/scontrino/parse.js"></script>
+  <script src="/scontrino/app.js"></script>
+</body>
+</html>

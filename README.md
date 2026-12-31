@@ -11,6 +11,7 @@ Il nome si cambia dalla home o dal link "Cambia nome" dentro ai giochi.
 | 🏆 **Briscola** | `/briscola/` | Multiplayer: briscola con il mazzo napoletano, in 2 o in 4 a coppie |
 | 💥 **Rissa** | `/arena/` | Multiplayer d'azione in tempo reale: arena vista dall'alto, tutti contro tutti, anche con bot |
 | 🥊 **Spintoni** | `/spintoni/` | Multiplayer d'azione: picchiaduro su piattaforme, butta fuori gli avversari a pugni |
+| 🧾 **Scontrino** | `/scontrino/` | Multiplayer: fotografa il conto, ognuno sceglie cosa ha preso e l'app calcola le quote |
 | 🪙 **Conta fiches** | `/fiches/` | Conta le fiches di ogni giocatore a poker e calcola chi paga chi |
 
 ## Carte Random
@@ -236,6 +237,16 @@ In Rissa e Spintoni, a inizio partita c'è un conto alla rovescia di **5 secondi
 
 In ogni stanza multiplayer chi l'ha creata può attivare **«Stanza pubblica»**: la partita compare nel riquadro **Partite aperte** del menu e chiunque può entrarci con un tocco, senza codice. Compaiono solo le stanze in cui si può davvero entrare (non piene, non già iniziate per i giochi in tempo reale). Di default le stanze restano private. API: `GET /api/<gioco>/rooms` (elenco), `POST /api/<gioco>/rooms/<codice>/visibility` (`{ public: true|false }`, solo host).
 
+## Scontrino
+
+1. Chi ha lo scontrino crea la stanza e lo fotografa. La foto viene letta **sul telefono** con
+   [Tesseract.js](https://github.com/naptha/tesseract.js) e non viene inviata a nessuno; la prima volta si scarica
+   il lettore (da jsDelivr), quindi serve la connessione.
+2. L'host controlla le voci: la lettura può sbagliare, soprattutto con foto storte o scontrini sbiaditi.
+   Può correggerle, aggiungerle e toglierle; se la somma non coincide con il totale stampato compare un avviso.
+3. Ognuno entra dal proprio telefono e tocca quello che ha preso. Una voce presa da più persone si divide in parti
+   uguali; con **tutti** l'host la divide tra tutta la tavolata (es. coperto).
+
 ## Conta fiches
 
 Funziona su un solo dispositivo, senza server: i dati restano salvati nel browser.
@@ -271,6 +282,7 @@ games/poker/server.js  API del poker sopra lib/rooms.js
 games/briscola/        regole (engine.js) e API (server.js) della Briscola
 games/arena/           server di Rissa (la simulazione è in public/arena/sim.js)
 games/spintoni/        server di Spintoni (la simulazione è in public/spintoni/sim.js)
+games/scontrino/       voci e quote dello Scontrino
 lib/ws.js              WebSocket minimo per i giochi in tempo reale
 lib/realtime.js        ciclo di gioco di Rissa e Spintoni e passaggio della partita tra server e host
 public/p2p.js          collegamento diretto tra i telefoni
@@ -284,6 +296,7 @@ public/briscola/       interfaccia della Briscola
 public/arena/          Rissa: codice condiviso, disegno su canvas e interfaccia
 public/spintoni/       Spintoni: fisica condivisa, disegno, sprite e interfaccia
 tools/                 generatore e importatore degli sprite PNG (solo per sviluppo)
+public/scontrino/      Scontrino: lettura della foto e interfaccia
 public/fiches/         Conta fiches (solo lato browser)
 test/                  test automatici
 ```
