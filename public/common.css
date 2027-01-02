@@ -140,3 +140,30 @@ select, #custom-wrap { margin-bottom: 12px; }
   background: rgba(0, 0, 0, .4); color: rgba(255, 255, 255, .75); pointer-events: none;
 }
 .net-badge.direct { color: #69f0ae; }
+
+/* ---------- schermata di gioco a tutto schermo, senza scorrere (Poker, Briscola) ---------- */
+body:has(#screen-room:not([hidden])) #app {
+  display: flex; flex-direction: column;
+  height: calc(100vh - var(--bar, 0px)); height: calc(100dvh - var(--bar, 0px));
+  padding: 8px 10px;
+}
+#screen-room:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+#screen-room > * { flex: none; }
+#screen-room .panel { margin: 0; padding: 10px 12px; }
+#screen-room .room-head .room-code { font-size: 1.25rem; line-height: 1.2; }
+#screen-room .head-actions { gap: 6px; }
+#screen-room .head-actions .btn { padding: 6px 10px; }
+#screen-room .banner { margin: 0; padding: 4px 10px; }
+#screen-room .error:empty { display: none; }
+
+.menu {
+  width: min(560px, 100%); max-width: 100%; max-height: 85vh; max-height: 85dvh;
+  margin: auto auto 0; padding: 0 14px calc(16px + env(safe-area-inset-bottom)); overflow-y: auto;
+  border: 1px solid var(--panel-border); border-bottom: 0; border-radius: 18px 18px 0 0;
+  background: var(--felt-dark); color: var(--text);
+}
+.menu::backdrop { background: rgba(0, 0, 0, .6); }
+.menu-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; padding: 12px 0 8px; background: var(--felt-dark); }
+.menu-head h2 { margin: 0; }
+.menu .panel { margin: 0 0 10px; }
+.menu .public-row { margin: 0 0 12px; }

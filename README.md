@@ -45,6 +45,8 @@ Texas Hold'em no-limit. Chi crea il tavolo sceglie la modalità:
 - **Carte vere:** il mazzo è sul tavolo, l'app fa da "banco" e tiene i conti.
 
 Ognuno si siede al tavolo dal proprio telefono con il codice o il link.
+La schermata di gioco sta in una videata, senza scorrere: impostazioni, cronologia, dettaglio dell'ultima mano, posti e
+"salta le prossime mani" sono nel menu **☰** (come la cronologia della Briscola).
 I giocatori sono disegnati intorno a un tavolo da poker (tu sei sempre in basso, gli altri in ordine di gioco),
 con il piatto, le carte comuni da girare, le puntate davanti a ognuno e il bottone del dealer.
 

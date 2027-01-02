@@ -145,3 +145,30 @@ details.panel[open] > summary { margin-bottom: 12px; }
 
 .add-bot { margin-bottom: 10px; }
 .lobby-row .right { margin-left: auto; }
+
+/* tutto in una schermata: il tavolo prende lo spazio che resta */
+#screen-room .score { margin: 0; }
+#screen-room .score .team { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 10px; }
+#screen-room .score .team .tw { font-size: 1.15rem; }
+#screen-room .score .vs { font-size: .65rem; line-height: 1.1; }
+#screen-room .board { flex: 1 1 0; min-height: 250px; height: auto; margin: 0; }
+#screen-room .hand-area { margin: 0; }
+#screen-room .me-line { margin-bottom: 6px; }
+#screen-room .hand { min-height: 0; }
+#screen-room .hand .card { --w: min(24vw, 13vh, 100px); }
+#screen-room #hand-hint { margin: 4px 0 0; min-height: 1.2em; }
+#screen-room .panel h2 { margin-bottom: 6px; }
+#screen-room .result .res-row { padding: 4px 10px; margin-bottom: 4px; }
+#screen-room .result .res-row .pts { font-size: 1.2rem; }
+#screen-room .result .res-row .sub, #screen-room .result p { display: none; }
+#screen-room .lobby-row { padding: 6px 8px; margin-bottom: 6px; gap: 6px; min-width: 0; }
+#screen-room .lobby-row .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
+.team-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.team-cols > div { min-width: 0; }
+#screen-room .team-label { margin: 0 0 4px; }
+#screen-room .lobby-move { margin: 2px 0 8px; gap: 4px; }
+#screen-room .lobby-move .btn { padding: 5px 10px; }
+#screen-room .seg { margin: 0 0 8px; }
+#screen-room .seg button { padding: 6px; }
+#screen-room .add-bot { padding: 8px; margin-bottom: 8px; }
+#screen-room #lobby-hint { margin: 4px 0 0; }

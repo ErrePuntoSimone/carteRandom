@@ -64,6 +64,7 @@
         <div class="head-actions">
           <button id="btn-share" class="btn small">Invita</button>
           <button id="btn-leave" class="btn small ghost">Esci</button>
+          <button id="btn-menu" class="btn small" type="button" aria-label="Menu">☰</button>
         </div>
       </header>
 
@@ -109,13 +110,18 @@
         <p class="muted small center" id="hand-hint"></p>
       </div>
 
-      <details class="panel" id="log-panel">
-        <summary><h2>Cronologia</h2></summary>
-        <ol id="log" class="log"></ol>
-      </details>
       <p id="room-error" class="error center" role="alert"></p>
     </section>
   </main>
+
+  <dialog id="menu" class="menu">
+    <div class="menu-head"><h2>Menu</h2><button class="btn small ghost" type="button" data-close-menu aria-label="Chiudi">✕</button></div>
+    <div id="menu-public"></div>
+    <details class="panel" id="log-panel">
+        <summary><h2>Cronologia</h2></summary>
+        <ol id="log" class="log"></ol>
+      </details>
+  </dialog>
 
   <div id="toast" class="toast" role="status" hidden></div>
   <script src="/common.js"></script>

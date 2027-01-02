@@ -89,7 +89,6 @@ details.panel[open] > summary { margin-bottom: 12px; }
 .log li.sep { color: var(--text); font-weight: 700; margin-top: 6px; }
 
 /* barra azioni */
-.action-spacer { height: 210px; }
 .action-bar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
   background: rgba(8, 40, 25, 0.96); border-top: 1px solid var(--panel-border);
@@ -294,3 +293,28 @@ button.pcards, button.my-cards { font: inherit; color: inherit; background: none
 .odds-note { margin: 6px 0 0; }
 
 .add-bot { margin-bottom: 12px; }
+
+/* tutto in una schermata: il tavolo prende lo spazio che resta */
+.status .status-msg { margin: 2px 0 0; font-size: .9rem; line-height: 1.3; min-height: 0; }
+#screen-room .status { padding: 6px 12px; }
+#screen-room .table-panel { flex: 1 1 0; min-height: 300px; display: flex; flex-direction: column; padding: 12px 4px 20px; }
+#screen-room .table-panel .ptable { flex: 1; min-height: 0; aspect-ratio: auto; max-height: none; margin: 0; }
+#screen-room .table-panel:has(#seats:not([hidden])) { flex: none; }
+#screen-room #btn-done { margin-bottom: 8px; }
+#screen-room #showdown h2 { display: none; }
+#screen-room .pre-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+#screen-room .pre-row:not(:has(> :not([hidden]))) { display: none; }
+#screen-room .pre-row .toggle, #screen-room .pre-row .add-bot { margin: 0; }
+#screen-room .pre-row .add-bot { margin-left: auto; }
+#screen-room #start-hint { margin: 6px 0 0; }
+.menu .seat-hint { margin: 0 0 10px; }
+.manage-btn { margin-bottom: 10px; }
+/* showdown con le carte vere: tavolo un po' più basso, così si assegna il piatto senza scorrere */
+#screen-room:has(#showdown:not([hidden])) .table-panel { min-height: 240px; padding-top: 12px; padding-bottom: 22px; }
+#screen-room #showdown { padding: 6px 8px; }
+#screen-room .pot-box { margin: 0 0 4px; padding: 8px 10px; }
+#screen-room .pot-box h3 { margin-bottom: 2px; }
+#screen-room .pot-box p { margin: 0 0 6px; }
+#screen-room .pick { margin-bottom: 6px; }
+#screen-room .pick button { padding: 5px 12px; }
+#screen-room .pot-box .btn { padding: 8px; }

@@ -88,7 +88,7 @@
       if (es && es.readyState === EventSource.CLOSED) checkSession();
     };
   }
-  function closeStream() { clearTimeout(revealTimer); if (es) { es.close(); es = null; } }
+  function closeStream() { RoomMenu.close(); clearTimeout(revealTimer); if (es) { es.close(); es = null; } }
   async function checkSession() {
     const s = session;
     if (!s) return;
@@ -149,6 +149,7 @@
 
   function render(state, lastCard = false) {
     if (session) PublicRoom.update('poker', state, session);
+    RoomMenu.adopt();
     S = lastCard ? hideResult(state, state.table.hand.board) : staged(state);
     const t = S.table;
     if (!inHand()) actingFor = null;
@@ -234,24 +235,21 @@
       } else {
         street = 'Mano finita';
         pot = h.pots ? h.pots.reduce((s, p) => s + p.amount, 0) : h.pot;
-        const win = t.lastResult && t.lastResult.length === 1 && t.lastResult[0];
-        msg = t.cards && win
-          ? `<strong>${esc(win.name)}</strong> vince ${n(win.amount)}${h.shown && h.shown[win.id] ? ` con <strong>${esc(h.shown[win.id].name)}</strong>` : ''}`
-          : 'Pronti per la prossima mano.';
+        msg = (t.lastResult || []).map((w) => `<strong>${esc(w.name)}</strong> vince ${n(w.amount)}${h.shown && h.shown[w.id] ? ` con <strong>${esc(h.shown[w.id].name)}</strong>` : ''}`).join(' · ')
+          || 'Pronti per la prossima mano.';
       }
     }
     $('status-street').textContent = street;
     $('status-msg').innerHTML = msg;
-    $('odds-note').hidden = !t.odds;
+    if (t.odds) $('status-blinds').textContent += ' · 📊';
   }
 
   function renderSeats(t) {
     const h = t.hand;
     const showHand = h && inHand();
     const dealerId = showHand ? h.dealerId : t.dealerId;
-    $('seat-count').textContent = t.seats.length;
     $('btn-manage').hidden = !(isHost() && !inHand());
-    $('btn-manage').textContent = managing ? 'Fatto' : 'Gestisci';
+    $('btn-done').hidden = !managing;
     const online = Object.fromEntries([...t.seats.filter((s) => s.bot).map((s) => [s.id, true]), ...S.members.map((m) => [m.id, m.online])]);
     $('seats').hidden = !managing;
     $('ptable').hidden = managing;
@@ -476,9 +474,8 @@
     const ready = t.seats.filter((s) => s.stack > 0 && !s.sittingOut && !s.leaving);
     $('btn-start').textContent = t.handNo === 0 ? '▶ Inizia la partita' : '▶ Prossima mano';
     $('btn-start').disabled = ready.length < 2;
-    $('start-hint').textContent = ready.length < 2
-      ? 'Servono almeno 2 giocatori con fiches.'
-      : `${ready.length} giocatori in mano · bui ${n(t.settings.smallBlind)}/${n(t.settings.bigBlind)}`;
+    $('start-hint').hidden = ready.length >= 2;
+    $('start-hint').textContent = 'Servono almeno 2 giocatori con fiches.';
   }
 
   function renderSettings(t) {
@@ -493,6 +490,7 @@
   function renderMe(t) {
     const me = t.seats.find((s) => s.id === S.you);
     $('me-panel').hidden = !me;
+    $('btn-rebuy').hidden = true;
     if (!me) return;
     $('toggle-sitout').checked = !!me.sittingOut;
     $('btn-rebuy').hidden = !(me.stack === 0 && !inHand());
@@ -672,7 +670,8 @@
   });
   $('btn-start').addEventListener('click', () => run('start'));
   $('btn-add-bot').addEventListener('click', () => run('addBot'));
-  $('btn-manage').addEventListener('click', () => { managing = !managing; render(S); });
+  $('btn-manage').addEventListener('click', () => { managing = true; RoomMenu.close(); render(S); });
+  $('btn-done').addEventListener('click', () => { managing = false; render(S); });
   $('seats').addEventListener('click', async (e) => {
     const tool = e.target.closest('[data-tool]');
     if (!tool) return;
@@ -698,6 +697,7 @@
     const r = await run('settings', {
       startingStack: $('set-stack').value, smallBlind: $('set-sb').value, bigBlind: $('set-bb').value,
     });
+    RoomMenu.close(); // l'avviso resterebbe nascosto dietro il menu
     if (r) toast('Impostazioni salvate');
   });
   $('toggle-sitout').addEventListener('change', (e) => run('sitout', { value: e.target.checked }));
@@ -744,6 +744,13 @@
     clearTimeout(toast.t);
     toast.t = setTimeout(() => { t.hidden = true; }, 2400);
   }
+
+  // lo spazio per la barra in basso: il tavolo si adatta (il pannello del rilancio si apre sopra il tavolo)
+  const fitBar = new ResizeObserver(() => {
+    const h = $('action-bar').offsetHeight + $('wait-bar').offsetHeight - $('raise-box').offsetHeight;
+    document.body.style.setProperty('--bar', `${Math.max(0, h)}px`);
+  });
+  for (const id of ['action-bar', 'wait-bar', 'raise-box']) fitBar.observe($(id));
 
   async function route() {
     const code = codeFromUrl();
