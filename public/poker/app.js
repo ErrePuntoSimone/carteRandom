@@ -213,7 +213,7 @@
     $('status-blinds').textContent = `Bui ${n(t.settings.smallBlind)}/${n(t.settings.bigBlind)}`;
     if (t.phase === 'lobby') {
       const ready = t.seats.filter((s) => s.stack > 0 && !s.sittingOut).length;
-      msg = ready < 2 ? 'Aspettate che entrino gli altri giocatori.' : 'Quando ci siete tutti, si inizia la prima mano.';
+      msg = ready < 2 ? t.cards && isHost() ? 'Invita qualcuno o aggiungi un bot.' : 'Aspettate che entrino gli altri giocatori.' : 'Quando ci siete tutti, si inizia la prima mano.';
     } else if (h) {
       pot = h.pot;
       $('status-blinds').textContent = `Mano n. ${h.no} · bui ${n(h.sb)}/${n(h.bb)}`;
@@ -252,7 +252,7 @@
     $('seat-count').textContent = t.seats.length;
     $('btn-manage').hidden = !(isHost() && !inHand());
     $('btn-manage').textContent = managing ? 'Fatto' : 'Gestisci';
-    const online = Object.fromEntries(S.members.map((m) => [m.id, m.online]));
+    const online = Object.fromEntries([...t.seats.filter((s) => s.bot).map((s) => [s.id, true]), ...S.members.map((m) => [m.id, m.online])]);
     $('seats').hidden = !managing;
     $('ptable').hidden = managing;
     if (managing) $('seat-hint').hidden = true;
@@ -302,7 +302,7 @@
 
   // ---------- tavolo da poker ----------
   let drawnBoard = { no: 0, count: 0 }; // carte comuni già disegnate: si anima solo quelle nuove
-  const initials = (name) => name.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
+  const initials = (name) => name.split(' ').filter((w) => w && w !== '🤖').slice(0, 2).map((w) => [...w][0]).join('').toUpperCase() || '?';
   const hue = (str) => [...str].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 
   function renderTable(t, online) {
@@ -472,6 +472,7 @@
     if (!show) return;
     $('odds-row').hidden = !(t.cards && isHost());
     $('toggle-odds').checked = t.odds;
+    $('btn-add-bot').hidden = !(t.cards && isHost()) || t.seats.length >= 12;
     const ready = t.seats.filter((s) => s.stack > 0 && !s.sittingOut && !s.leaving);
     $('btn-start').textContent = t.handNo === 0 ? '▶ Inizia la partita' : '▶ Prossima mano';
     $('btn-start').disabled = ready.length < 2;
@@ -524,7 +525,8 @@
       bar.hidden = true; wait.hidden = false;
       $('wait-text').innerHTML = `Tocca a <strong>${esc(nameOf(actor))}</strong>`;
       // con le carte nell'app l'host può solo sbloccare il tavolo con check o fold
-      $('btn-act-for').hidden = t.cards ? !isHost() : !isManager();
+      // per i bot non serve: giocano da soli
+      $('btn-act-for').hidden = (t.seats.find((s) => s.id === actor) || {}).bot || (t.cards ? !isHost() : !isManager());
       $('btn-act-for').textContent = t.cards ? `${av.canCheck ? 'Check' : 'Fold'} al suo posto` : `Agisci per ${nameOf(actor)}`;
       return;
     }
@@ -669,6 +671,7 @@
     if (!await run('odds', { value: e.target.checked })) e.target.checked = S.table.odds;
   });
   $('btn-start').addEventListener('click', () => run('start'));
+  $('btn-add-bot').addEventListener('click', () => run('addBot'));
   $('btn-manage').addEventListener('click', () => { managing = !managing; render(S); });
   $('seats').addEventListener('click', async (e) => {
     const tool = e.target.closest('[data-tool]');
@@ -684,6 +687,7 @@
       case 'rebuy': return run('rebuy', { targetId: id });
       case 'sitout': return run('sitout', { targetId: id, value: !S.table.seats.find((s) => s.id === id).sittingOut });
       case 'kick':
+        if (S.table.seats.find((s) => s.id === id).bot) return run('removeBot', { botId: id });
         if (confirm(`Rimuovere ${name} dal tavolo?`)) run('kick', { targetId: id });
         return;
       default:
