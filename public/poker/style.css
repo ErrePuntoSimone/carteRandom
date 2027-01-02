@@ -292,3 +292,5 @@ button.pcards, button.my-cards { font: inherit; color: inherit; background: none
 .odds-row { margin: 0 0 14px; }
 .odds-row input { flex: none; }
 .odds-note { margin: 6px 0 0; }
+
+.add-bot { margin-bottom: 12px; }

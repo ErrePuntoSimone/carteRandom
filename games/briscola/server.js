@@ -1,11 +1,38 @@
 'use strict';
 // Minigioco "Briscola": tavolo da 2 o da 4 (a coppie), carte nascoste per ogni giocatore.
 const B = require('./engine');
+const { chooseCard } = require('./bot');
 const { createRoomManager } = require('../../lib/rooms');
 const { httpError } = require('../../lib/http');
 
 // Quanto resta visibile la presa sul tavolo prima di essere raccolta.
 const trickDelay = () => Number(process.env.BRISCOLA_TRICK_MS) || 1600;
+const botDelay = () => Number(process.env.BOT_MS) || 900;
+const BOT_NAMES = ['Gennaro', 'Assunta', 'Totò', 'Concetta'];
+
+// Fa avanzare il tavolo: raccoglie la presa o fa giocare il bot di turno.
+function advance(room) {
+  const g = room.game;
+  const turn = g.phase === 'playing' && g.players[g.turnIdx];
+  if (g.phase !== 'trick' && !(turn && turn.bot)) return;
+  if (g.timer) return;
+  g.timer = setTimeout(() => {
+    g.timer = null;
+    // la stanza potrebbe non esserci più
+    if (manager.rooms.get(room.code) !== room) return;
+    try {
+      if (g.phase === 'trick') B.collect(g);
+      else {
+        const p = g.phase === 'playing' && g.players[g.turnIdx];
+        if (!p || !p.bot) return;
+        B.play(g, p.id, chooseCard(g, p.id).id);
+      }
+    } catch (err) { console.error(err); return; }
+    manager.broadcast(room);
+    advance(room);
+  }, g.phase === 'trick' ? trickDelay() : botDelay());
+  g.timer.unref?.();
+}
 
 const manager = createRoomManager({
   maxPlayers: 4,
@@ -35,19 +62,26 @@ const manager = createRoomManager({
     start(room, player, body, { requireHost }) {
       requireHost(room, player);
       B.start(room.game);
+      advance(room);
+    },
+    addBot(room, player, body, { requireHost }) {
+      requireHost(room, player);
+      const g = room.game;
+      if (g.phase === 'playing' || g.phase === 'trick') throw httpError(400, 'Aspetta la fine della partita.');
+      const name = BOT_NAMES.find((n) => !g.players.some((p) => p.name === `${n} 🤖`));
+      B.addPlayer(g, 'bot-' + Math.random().toString(36).slice(2, 9), `${name} 🤖`, true);
+    },
+    removeBot(room, player, body, { requireHost }) {
+      requireHost(room, player);
+      const g = room.game;
+      if (g.phase === 'playing' || g.phase === 'trick') throw httpError(400, 'Aspetta la fine della partita.');
+      if (!g.players.some((p) => p.bot && p.id === body.botId)) throw httpError(400, 'Bot non trovato.');
+      B.removePlayer(g, body.botId);
     },
     play(room, player, body) {
       const g = room.game;
       B.play(g, player.id, String(body.cardId || ''));
-      if (g.phase === 'trick') {
-        const handNo = g.handNo;
-        setTimeout(() => {
-          // la stanza o la partita potrebbero non esserci più
-          if (manager.rooms.get(room.code) !== room || g.handNo !== handNo || g.phase !== 'trick') return;
-          B.collect(g);
-          manager.broadcast(room);
-        }, trickDelay());
-      }
+      advance(room);
     },
   },
 });

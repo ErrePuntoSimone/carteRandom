@@ -129,14 +129,14 @@
     const n = g.players.length;
     $('lobby-count').textContent = `${n}/${g.mode}`;
     const row = (p, i) => p
-      ? `<div class="lobby-row"><span class="tdot t${g.mode === 4 ? i % 2 : i}"></span><span class="nm">${esc(p.name)}${p.id === S.you ? ' <span class="muted small">(tu)</span>' : ''}${p.id === S.hostId ? ' 👑' : ''}</span></div>`
+      ? `<div class="lobby-row"><span class="tdot t${g.mode === 4 ? i % 2 : i}"></span><span class="nm">${esc(p.name)}${p.id === S.you ? ' <span class="muted small">(tu)</span>' : ''}${p.id === S.hostId ? ' 👑' : ''}</span>${p.bot && isHost() ? `<button type="button" class="btn danger-text right" data-rm-bot="${p.id}" aria-label="Togli ${esc(p.name)}">✕</button>` : ''}</div>`
       : '<div class="lobby-row empty">In attesa di un giocatore…</div>';
     const slots = Array.from({ length: g.mode }, (_, i) => g.players[i] || null);
     if (g.mode === 4) {
       $('lobby-list').innerHTML = [0, 1].map((t) => `<div class="team-label"><span class="tdot t${t}"></span>Squadra ${t + 1}</div>
         ${[t, t + 2].map((i) => row(slots[i], i)).join('')}`).join('');
     } else {
-      $('lobby-list').innerHTML = slots.map(row).join('');
+      $('lobby-list').innerHTML = slots.map((p, i) => row(p, i)).join('');
     }
 
     // in 4 ci si sposta per scegliere il compagno
@@ -157,11 +157,12 @@
       b.disabled = n > m;
     }
     const full = n === g.mode;
+    $('btn-add-bot').hidden = !isHost() || full;
     $('btn-start').hidden = !isHost();
     $('btn-start').disabled = !full;
     $('btn-start').textContent = g.handNo ? 'Nuova partita' : 'Inizia la partita';
     $('lobby-hint').textContent = !full
-      ? `Mancano ${g.mode - n} giocator${g.mode - n === 1 ? 'e' : 'i'}: invitali con il pulsante Invita.`
+      ? `Mancano ${g.mode - n} giocator${g.mode - n === 1 ? 'e' : 'i'}: ${isHost() ? 'invita qualcuno o aggiungi un bot' : 'invitali con il pulsante Invita'}.`
       : isHost() ? 'Ci siete tutti!' : 'Ci siete tutti: aspetta che l\'host inizi la partita.';
   }
 
@@ -249,6 +250,11 @@
     await run('play', { cardId: id });
   });
   $('btn-start').addEventListener('click', () => run('start'));
+  $('btn-add-bot').addEventListener('click', () => run('addBot'));
+  $('lobby-list').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-rm-bot]');
+    if (b) run('removeBot', { botId: b.dataset.rmBot });
+  });
   $('mode-seg').addEventListener('click', (e) => {
     const b = e.target.closest('[data-mode]');
     if (b && !b.disabled) run('mode', { mode: Number(b.dataset.mode) });

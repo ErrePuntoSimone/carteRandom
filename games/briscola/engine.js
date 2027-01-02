@@ -79,10 +79,10 @@ function teamName(g, team) {
 }
 
 // ---------- giocatori ----------
-function addPlayer(g, id, name) {
+function addPlayer(g, id, name, bot = false) {
   if (idxOf(g, id) !== -1) return;
   if (g.players.length >= g.mode) throw new GameError('Il tavolo è pieno.');
-  g.players.push({ id, name });
+  g.players.push({ id, name, ...(bot ? { bot: true } : {}) });
   g.wins = [0, 0];
   log(g, `${name} si siede al tavolo`);
 }
@@ -253,7 +253,7 @@ function viewFor(g, viewerId) {
     phase: g.phase,
     handNo: g.handNo,
     players: g.players.map((p, i) => ({
-      id: p.id, name: p.name, team: teamOf(g, i),
+      id: p.id, name: p.name, bot: !!p.bot, team: teamOf(g, i),
       cards: playing ? g.hands[p.id].length : 0,
       dealer: i === g.dealerIdx,
     })),

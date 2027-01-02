@@ -40,6 +40,8 @@ Texas Hold'em no-limit. Chi crea il tavolo sceglie la modalità:
   Prima di iniziare (o tra una mano e l'altra) l'host può attivare la **percentuale di vincita**: insieme alle proprie carte
   scoperte ognuno vede quanto è probabile vincere contro chi è ancora in mano. La calcola il telefono simulando 5000 mani
   (`public/poker/odds.js`) senza conoscere le carte altrui; un pareggio vale la sua quota di piatto.
+  Per giocare anche **da soli** l'host può aggiungere dei **bot** (`games/poker/bot.js`): vedono solo le proprie carte,
+  ricaricano da soli quando finiscono le fiches e si tolgono da "Gestisci", tra una mano e l'altra.
 - **Carte vere:** il mazzo è sul tavolo, l'app fa da "banco" e tiene i conti.
 
 Ognuno si siede al tavolo dal proprio telefono con il codice o il link.
@@ -72,6 +74,8 @@ e il tavolo non accetta altre persone.
   disposti come sul mazzo e le figure di Fante, Cavallo e Re (`public/briscola/cards.js`). Una stella segna le briscole.
 - Per giocare una carta la si tocca due volte (la prima la seleziona), così si evitano errori.
 - Ognuno vede solo le proprie carte; la presa resta sul tavolo un attimo prima di essere raccolta.
+- **Bot:** l'host può riempire i posti liberi con dei bot (`games/briscola/bot.js`), per giocare da soli o in meno di quattro.
+  Vedono solo la propria mano e la presa sul tavolo.
 - A fine partita si contano i punti (Asso 11, Tre 10, Re 4, Cavallo 3, Fante 2): vince chi supera 60 su 120.
   Il mazziere ruota a ogni partita e si tiene il conto delle partite vinte.
 - In 4, prima di iniziare, con "Gioca prima/dopo" si scelgono le coppie. Chi esce interrompe la partita.

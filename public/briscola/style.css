@@ -142,3 +142,6 @@ details.panel[open] > summary { margin-bottom: 12px; }
 .log li.sep { color: var(--text); font-weight: 700; margin-top: 6px; }
 
 @media (prefers-reduced-motion: reduce) { .trick .card { animation: none; } }
+
+.add-bot { margin-bottom: 10px; }
+.lobby-row .right { margin-left: auto; }
