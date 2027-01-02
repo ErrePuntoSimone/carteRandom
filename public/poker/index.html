@@ -64,6 +64,7 @@
         <div class="head-actions">
           <button id="btn-share" class="btn small">Invita</button>
           <button id="btn-leave" class="btn small ghost">Esci</button>
+          <button id="btn-menu" class="btn small" type="button" aria-label="Menu">☰</button>
         </div>
       </header>
 
@@ -76,15 +77,12 @@
           <span id="status-blinds" class="muted small"></span>
         </div>
         <p id="status-msg" class="status-msg"></p>
-        <p id="odds-note" class="muted small odds-note" hidden>📊 Percentuale di vincita attiva</p>
       </div>
 
       <!-- posti al tavolo -->
       <div class="panel table-panel">
-        <h2>Tavolo <span id="seat-count" class="pill">0</span>
-          <button id="btn-manage" class="linkish small right" type="button" hidden>Gestisci</button></h2>
+        <button id="btn-done" class="btn small block" type="button" hidden>✓ Fatto</button>
         <div id="ptable" class="ptable" aria-label="Tavolo da poker"></div>
-        <p id="seat-hint" class="seat-hint muted small center" hidden></p>
         <ul id="seats" class="seats" hidden></ul>
       </div>
 
@@ -94,46 +92,19 @@
         <div id="pots"></div>
       </div>
 
-      <!-- fine mano -->
-      <div id="result" class="panel" hidden>
-        <h2>Fine mano</h2>
-        <ul id="result-list" class="result-list"></ul>
-      </div>
+      <button id="btn-rebuy" class="btn primary block" type="button" hidden>Ricarica fiches</button>
 
       <!-- controlli di chi gestisce il tavolo -->
       <div id="manager-panel" class="panel" hidden>
-        <label id="odds-row" class="toggle odds-row" hidden><input type="checkbox" id="toggle-odds">
-          <span>📊 Mostra la percentuale di vincita<br><span class="muted small">Ognuno vede solo la propria, in base alle sue carte</span></span></label>
-        <button id="btn-add-bot" class="btn block add-bot" type="button" hidden>🤖 Aggiungi un bot</button>
+        <div class="pre-row">
+          <label id="odds-row" class="toggle odds-row" hidden><input type="checkbox" id="toggle-odds"><span>📊 % di vincita</span></label>
+          <button id="btn-add-bot" class="btn small add-bot" type="button" hidden>🤖 Aggiungi un bot</button>
+        </div>
         <button id="btn-start" class="btn primary block">Inizia la mano</button>
         <p id="start-hint" class="muted small center"></p>
       </div>
 
-      <details id="settings" class="panel" hidden>
-        <summary><h2>Impostazioni</h2></summary>
-        <form id="form-settings" autocomplete="off">
-          <div class="grid3">
-            <div><label for="set-stack">Fiches iniziali</label><input id="set-stack" type="number" inputmode="numeric" min="1"></div>
-            <div><label for="set-sb">Piccolo buio</label><input id="set-sb" type="number" inputmode="numeric" min="1"></div>
-            <div><label for="set-bb">Grande buio</label><input id="set-bb" type="number" inputmode="numeric" min="1"></div>
-          </div>
-          <button class="btn block" type="submit">Salva</button>
-          <p class="muted small">I bui nuovi valgono dalla mano successiva. Le fiches iniziali valgono per chi entra o ricarica.</p>
-        </form>
-      </details>
-
-      <div class="panel me-panel" id="me-panel">
-        <label class="toggle"><input type="checkbox" id="toggle-sitout"><span>Salta le prossime mani</span></label>
-        <button id="btn-rebuy" class="btn small" hidden>Ricarica fiches</button>
-      </div>
-
-      <details class="panel" id="log-panel">
-        <summary><h2>Cronologia</h2></summary>
-        <ol id="log" class="log"></ol>
-      </details>
-
       <p id="room-error" class="error center" role="alert"></p>
-      <div class="action-spacer"></div>
     </section>
   </main>
 
@@ -163,6 +134,42 @@
       <button id="btn-act-for" class="btn small" hidden></button>
     </div>
   </div>
+
+  <dialog id="menu" class="menu">
+    <div class="menu-head"><h2>Menu</h2><button class="btn small ghost" type="button" data-close-menu aria-label="Chiudi">✕</button></div>
+    <div id="menu-public"></div>
+      <!-- fine mano -->
+      <div id="result" class="panel" hidden>
+        <h2>Fine mano</h2>
+        <ul id="result-list" class="result-list"></ul>
+      </div>
+
+    <p id="seat-hint" class="seat-hint muted small center" hidden></p>
+
+    <button id="btn-manage" class="btn block manage-btn" type="button" hidden>👥 Gestisci il tavolo</button>
+      <div class="panel me-panel" id="me-panel">
+        <label class="toggle"><input type="checkbox" id="toggle-sitout"><span>Salta le prossime mani</span></label>
+      </div>
+
+      <details id="settings" class="panel" hidden>
+        <summary><h2>Impostazioni</h2></summary>
+        <form id="form-settings" autocomplete="off">
+          <div class="grid3">
+            <div><label for="set-stack">Fiches iniziali</label><input id="set-stack" type="number" inputmode="numeric" min="1"></div>
+            <div><label for="set-sb">Piccolo buio</label><input id="set-sb" type="number" inputmode="numeric" min="1"></div>
+            <div><label for="set-bb">Grande buio</label><input id="set-bb" type="number" inputmode="numeric" min="1"></div>
+          </div>
+          <button class="btn block" type="submit">Salva</button>
+          <p class="muted small">I bui nuovi valgono dalla mano successiva. Le fiches iniziali valgono per chi entra o ricarica.</p>
+        </form>
+      </details>
+
+      <details class="panel" id="log-panel">
+        <summary><h2>Cronologia</h2></summary>
+        <ol id="log" class="log"></ol>
+      </details>
+
+  </dialog>
 
   <div id="toast" class="toast" role="status" hidden></div>
   <script src="/common.js"></script>

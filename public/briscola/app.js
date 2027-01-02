@@ -80,7 +80,7 @@
       if (es && es.readyState === EventSource.CLOSED) checkSession();
     };
   }
-  function closeStream() { if (es) { es.close(); es = null; } }
+  function closeStream() { RoomMenu.close(); if (es) { es.close(); es = null; } }
   async function checkSession() {
     const s = session;
     if (!s) return;
@@ -105,6 +105,7 @@
 
   function render(state) {
     if (session) PublicRoom.update('briscola', state, session);
+    RoomMenu.adopt();
     S = state;
     const g = S.game;
     const playing = g.phase === 'playing' || g.phase === 'trick';
@@ -133,8 +134,8 @@
       : '<div class="lobby-row empty">In attesa di un giocatore…</div>';
     const slots = Array.from({ length: g.mode }, (_, i) => g.players[i] || null);
     if (g.mode === 4) {
-      $('lobby-list').innerHTML = [0, 1].map((t) => `<div class="team-label"><span class="tdot t${t}"></span>Squadra ${t + 1}</div>
-        ${[t, t + 2].map((i) => row(slots[i], i)).join('')}`).join('');
+      $('lobby-list').innerHTML = `<div class="team-cols">${[0, 1].map((t) => `<div><div class="team-label"><span class="tdot t${t}"></span>Squadra ${t + 1}</div>
+        ${[t, t + 2].map((i) => row(slots[i], i)).join('')}</div>`).join('')}</div>`;
     } else {
       $('lobby-list').innerHTML = slots.map((p, i) => row(p, i)).join('');
     }

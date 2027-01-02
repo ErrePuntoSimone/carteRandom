@@ -68,3 +68,22 @@ window.PublicRoom = (() => {
   }
   return { update };
 })();
+
+// Menu della schermata di gioco (☰): raccoglie quello che non serve mentre si gioca.
+window.RoomMenu = (() => {
+  const menu = () => document.getElementById('menu');
+  const close = () => { const d = menu(); if (d && d.open) d.close(); };
+  document.addEventListener('click', (e) => {
+    const d = menu();
+    if (!d) return;
+    if (e.target.closest('#btn-menu')) d.showModal();
+    else if (e.target === d || e.target.closest('[data-close-menu]')) close(); // tocco fuori o ✕
+  });
+  // l'interruttore "stanza pubblica" (creato da PublicRoom) sta nel menu
+  function adopt() {
+    const row = document.querySelector('.public-row');
+    const slot = document.getElementById('menu-public');
+    if (row && slot && row.parentNode !== slot) slot.append(row);
+  }
+  return { close, adopt };
+})();
